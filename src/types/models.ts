@@ -64,6 +64,19 @@ export interface Ingreso {
     estado: string;
 }
 
+export interface Gasto {
+    id_gasto: number;
+    categoria: string;
+    descripcion: string | null;
+    monto: number | string;
+    fecha: string;
+    estado: string;
+    id_camion: number | null;
+    id_viaje: number | null;
+    id_acoplado: number | null;
+    id_reparacion: number | null;
+}
+
 export interface PaginatedResponse<T> {
     msg: string;
     code: number;
@@ -71,6 +84,7 @@ export interface PaginatedResponse<T> {
     page: number;
     limit: number;
     data: T[];
+}
 export interface Camion {
     id_camion: number;
     patente: string;
