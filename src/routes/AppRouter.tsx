@@ -11,6 +11,8 @@ import { Incidencias } from '../pages/incidencias';
 import { IncidenciaDetalle } from '../pages/incidenciaDetalle';
 import { Ingresos } from '../pages/ingresos';
 import { IngresoDetalle } from '../pages/ingresosDetalle';
+import { Gastos } from '../pages/gastos';
+import { GastoDetalle } from '../pages/gastosDetalle';
 import { Camiones } from '../pages/camiones';
 import { CamionDetalle } from '../pages/camionDetalle';
 import { Choferes } from '../pages/choferes';
@@ -41,6 +43,9 @@ export const AppRouter = () => {
                 <Route path="ingresos" element={<Ingresos />} />
                 <Route path="ingresos/nuevo" element={<IngresoDetalle />} />
                 <Route path="ingresos/:id" element={<IngresoDetalle />} />
+                <Route path="gastos" element={<Gastos />} />
+                <Route path="gastos/nuevo" element={<GastoDetalle />} />
+                <Route path="gastos/:id" element={<GastoDetalle />} />
                 <Route path="camiones" element={<Camiones />} />
                 <Route path="camiones/nuevo" element={<CamionDetalle />} />
                 <Route path="camiones/:id" element={<CamionDetalle />} />
