@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Wrench, Search, X } from 'lucide-react';
 import { getReparaciones, ESTADOS_REPARACION } from '../services/reparacion.service';
-import type { Reparacion } from '../types/models';
+import type { Reparacion, Camion, Acoplado} from '../types/models';
+import { getCamiones } from '../services/camion.service';
+import { getAcoplados } from '../services/acoplado.service';
 import { obtenerMensajeError } from '../utils/errores';
 import '../styles/ui.css';
 import '../styles/reparaciones.css';
@@ -38,7 +40,14 @@ const getUnidad = (r: Reparacion) => {
 export const Reparaciones = () => {
     const [reparaciones, setReparaciones] = useState<Reparacion[]>([]);
     const [total, setTotal] = useState(0);
+    const [camiones, setCamiones] = useState<Camion[]>([]);
+    const [acoplados, setAcoplados] = useState<Acoplado[]>([]);
 
+    const [idInput, setIdInput] = useState('');
+    const [patenteInput, setPatenteInput] = useState('');
+    const [filtrosTexto, setFiltrosTexto] = useState({ id: '', patente: '' });
+    const [camionFiltro, setCamionFiltro] = useState('');
+    const [acopladoFiltro, setAcopladoFiltro] = useState('');
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [estadoFiltro, setEstadoFiltro] = useState('');
@@ -50,11 +59,12 @@ export const Reparaciones = () => {
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search.trim());
+            setFiltrosTexto({ id: idInput.trim(), patente: patenteInput.trim() });
             setCurrentPage(1);
         }, 400);
 
         return () => clearTimeout(timer);
-    }, [search]);
+    }, [search, idInput, patenteInput]);
 
     useEffect(() => {
         const cargarDatos = async () => {
@@ -67,6 +77,10 @@ export const Reparaciones = () => {
                     limit: pageSize,
                     search: debouncedSearch || undefined,
                     estado: estadoFiltro || undefined,
+                    id_reparacion: filtrosTexto.id ? Number(filtrosTexto.id) : undefined,
+                    patente: filtrosTexto.patente || undefined,
+                    id_camion: camionFiltro ? Number(camionFiltro) : undefined,
+                    id_acoplado: acopladoFiltro ? Number(acopladoFiltro) : undefined,
                     sortBy: 'id_reparacion',
                     order: 'DESC',
                 });
@@ -81,7 +95,24 @@ export const Reparaciones = () => {
         };
 
         void cargarDatos();
-    }, [currentPage, pageSize, debouncedSearch, estadoFiltro]);
+    }, [currentPage, pageSize, debouncedSearch, estadoFiltro, filtrosTexto, camionFiltro, acopladoFiltro]);
+
+    useEffect(() => {
+    const cargarOpciones = async () => {
+        try {
+            const [resCamiones, resAcoplados] = await Promise.all([
+                getCamiones({ limit: 100, sortBy: 'patente', order: 'ASC' }),
+                getAcoplados({ limit: 100, sortBy: 'patente', order: 'ASC' }),
+            ]);
+            setCamiones(resCamiones.data || []);
+            setAcoplados(resAcoplados.data || []);
+        } catch (err) {
+            setError(obtenerMensajeError(err, 'No se pudieron cargar los filtros de unidades.'));
+        }
+    };
+
+    void cargarOpciones();
+    }, []);
 
     const getEstadoBadgeClass = (estado: string) => {
         const normalizado = estado.toLowerCase();
@@ -109,6 +140,23 @@ export const Reparaciones = () => {
     if (total > 0) {
         fromRecord = (currentPage - 1) * pageSize + 1;
         toRecord = Math.min(currentPage * pageSize, total);
+    }
+    const hayFiltros =
+        search !== '' ||
+        estadoFiltro !== '' ||
+        idInput !== '' ||
+        patenteInput !== '' ||
+        camionFiltro !== '' ||
+        acopladoFiltro !== '';
+
+    const limpiarFiltros = () => {
+        setSearch('');
+        setEstadoFiltro('');
+        setIdInput('');
+        setPatenteInput('');
+        setCamionFiltro('');
+        setAcopladoFiltro('');
+        setCurrentPage(1);
     }
 
     return (
@@ -205,6 +253,78 @@ export const Reparaciones = () => {
                             <option value={25}>25 reparaciones</option>
                         </select>
                     </div>
+                </div>
+                <div className="card-toolbar">
+                    <div className="control-group">
+                        <label htmlFor="filtro-id">ID de reparación</label>
+                        <input
+                            id="filtro-id"
+                            type="number"
+                            min="1"
+                            className="input-field"
+                            placeholder="Ej: 12"
+                            value={idInput}
+                            onChange={(e) => setIdInput(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="control-group">
+                        <label htmlFor="filtro-patente">Patente de la unidad</label>
+                        <input
+                            id="filtro-patente"
+                            type="text"
+                            className="input-field"
+                            placeholder="Ej: AB123"
+                            value={patenteInput}
+                            onChange={(e) => setPatenteInput(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="control-group">
+                        <label htmlFor="filtro-camion">Camión</label>
+                        <select
+                            id="filtro-camion"
+                            className="select-field"
+                            value={camionFiltro}
+                            onChange={(e) => {
+                                setCamionFiltro(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <option value="">Todos</option>
+                            {camiones.map((c) => (
+                                <option key={c.id_camion} value={c.id_camion}>
+                                    {c.patente} - {c.marca} {c.modelo}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="control-group">
+                        <label htmlFor="filtro-acoplado">Acoplado</label>
+                        <select
+                            id="filtro-acoplado"
+                            className="select-field"
+                            value={acopladoFiltro}
+                            onChange={(e) => {
+                                setAcopladoFiltro(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <option value="">Todos</option>
+                            {acoplados.map((a) => (
+                                <option key={a.id_acoplado} value={a.id_acoplado}>
+                                    {a.patente} ({a.tipo})
+                                </option>
+                            ))}
+                        </select>
+                </div>
+
+                {hayFiltros && (
+                    <button type="button" className="btn-outline" onClick={limpiarFiltros}>
+                        Limpiar filtros
+                    </button>
+                )}
                 </div>
 
                 <div className="table-scroll">
