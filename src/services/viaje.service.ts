@@ -3,14 +3,14 @@ import type {
     ApiResponse,
     Viaje,
     Camion,
-    AcopladoOption,
+    Acoplado,
     ChoferOption,
     ClienteOption,
 } from '../types/models';
 
 export interface ViajePayload {
     fecha_carga: string;
-    remito: string;
+    remito?: string | null;
     kgs: number;
     kms_recorridos: number;
     destino: string;
@@ -54,7 +54,7 @@ export const getCamionesOptions = async () => {
 };
 
 export const getAcopladosOptions = async () => {
-    const { data } = await api.get<ApiResponse<AcopladoOption[]>>('/acoplados');
+    const { data } = await api.get<ApiResponse<Acoplado[]>>('/acoplados');
     return data;
 };
 
