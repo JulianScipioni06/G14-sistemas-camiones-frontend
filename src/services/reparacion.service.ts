@@ -18,6 +18,10 @@ export interface ReparacionesQuery {
     limit?: number;
     search?: string;
     estado?: string;
+    id_reparacion?: number;
+    id_camion?: number;
+    id_acoplado?: number;
+    patente?: string;
     sortBy?: string;
     order?: 'ASC' | 'DESC';
 }
