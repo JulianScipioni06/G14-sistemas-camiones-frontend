@@ -35,10 +35,15 @@ export interface Incidencia {
     id_viaje: number;
 }
 
-export interface AcopladoOption {
+export interface Acoplado{
     id_acoplado: number;
     patente: string;
     tipo: string;
+    capacidad: number;
+    tara: number;
+    estado: string;
+    vencimiento_vtv: string;
+    vencimiento_seguro: string;
 }
 
 export interface ChoferOption {
