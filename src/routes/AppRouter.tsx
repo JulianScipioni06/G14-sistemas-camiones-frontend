@@ -19,6 +19,8 @@ import { Choferes } from '../pages/choferes';
 import { ChoferDetalle } from '../pages/choferDetalle';
 import { Clientes } from '../pages/clientes';
 import { ClienteDetalle } from '../pages/clienteDetalle';
+import { Acoplados } from '../pages/acoplados';
+import { AcopladoDetalle } from '../pages/acopladoDetalle';
 
 export const AppRouter = () => {
     return (
@@ -49,6 +51,9 @@ export const AppRouter = () => {
                 <Route path="camiones" element={<Camiones />} />
                 <Route path="camiones/nuevo" element={<CamionDetalle />} />
                 <Route path="camiones/:id" element={<CamionDetalle />} />
+                <Route path="acoplados" element={<Acoplados />} />
+                <Route path="acoplados/nuevo" element={<AcopladoDetalle />} />
+                <Route path="acoplados/:id" element={<AcopladoDetalle />} />
                 <Route path="choferes" element={<Choferes />} />
                 <Route path="choferes/nuevo" element={<ChoferDetalle />} />
                 <Route path="/choferes/:id" element={<ChoferDetalle />} />
