@@ -1,0 +1,261 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Container, Search, X, AlertTriangle } from 'lucide-react';
+import { getAcoplados } from '../services/acoplado.service';
+import type { Acoplado } from '../types/models';
+import { estadoVencimiento } from '../utils/vencimientos';
+import { obtenerMensajeError } from '../utils/errores';
+import { VencimientoBadge } from '../components/VencimientoBadge';
+import '../styles/ui.css';
+import '../styles/camiones.css'; 
+import '../styles/acoplados.css';
+
+export const Acoplados = () => {
+    const [acoplados, setAcoplados] = useState<Acoplado[]>([]);
+    const [total, setTotal] = useState(0);
+
+    const [search, setSearch] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [pageSize, setPageSize] = useState(10);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
+            setCurrentPage(1);
+        }, 400);
+
+        return () => clearTimeout(timer);
+    }, [search]);
+
+    useEffect(() => {
+        const cargarDatos = async () => {
+            try {
+                setLoading(true);
+                setError('');
+
+                const res = await getAcoplados({
+                    page: currentPage,
+                    limit: pageSize,
+                    search: debouncedSearch || undefined,
+                    sortBy: 'id_acoplado',
+                    order: 'ASC',
+                });
+
+                setAcoplados(res.data || []);
+                setTotal(res.total ?? 0);
+            } catch (err) {
+                setError(obtenerMensajeError(err, 'Error al cargar el listado de acoplados.'));
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        void cargarDatos();
+    }, [currentPage, pageSize, debouncedSearch]);
+
+    const getEstadoBadgeClass = (estado: string) => {
+        const normalizado = estado.toLowerCase();
+        if (normalizado === 'disponible') {
+            return 'badge badge-success';
+        }
+        if (normalizado === 'en viaje') {
+            return 'badge badge-accent';
+        }
+        if (normalizado === 'en reparación') {
+            return 'badge badge-warning';
+        }
+        return 'badge';
+    };
+
+    const tieneAlerta = (a: Acoplado) =>
+        estadoVencimiento(a.vencimiento_vtv) !== 'vigente' ||
+        estadoVencimiento(a.vencimiento_seguro) !== 'vigente';
+
+    const conAlertas = acoplados.filter(tieneAlerta).length;
+
+    let totalPages = Math.ceil(total / pageSize);
+    if (totalPages < 1) {
+        totalPages = 1;
+    }
+
+    let fromRecord = 0;
+    let toRecord = 0;
+    if (total > 0) {
+        fromRecord = (currentPage - 1) * pageSize + 1;
+        toRecord = Math.min(currentPage * pageSize, total);
+    }
+
+    return (
+        <div className="page-container">
+            <div className="page-header">
+                <div className="page-title-group">
+                    <span className="page-breadcrumb">FLOTA / ACOPLADOS</span>
+                    <h2>Acoplados</h2>
+                    <p>Consultá el estado de los acoplados y los vencimientos de VTV y seguro.</p>
+                </div>
+
+                <Link to="/acoplados/nuevo" className="btn-outline">
+                    Nuevo acoplado
+                </Link>
+            </div>
+
+            {error && (
+                <div className="alert alert-error" role="alert">
+                    <span>{error}</span>
+                    <button type="button" className="alert-close" onClick={() => setError('')}>
+                        <X size={16} />
+                    </button>
+                </div>
+            )}
+
+            <div className="count-banner">
+                <Container size={18} />
+                <span>
+                    <strong>{total}</strong> acoplados encontrados
+                </span>
+            </div>
+
+            {conAlertas > 0 && (
+                <div className="alert alert-error" role="status">
+                    <span>
+                        <AlertTriangle size={15} style={{ verticalAlign: 'text-bottom' }} />{' '}
+                        {conAlertas} acoplado(s) de esta página con VTV o seguro vencido o por vencer.
+                    </span>
+                </div>
+            )}
+
+            <div className="card">
+                <div className="card-toolbar">
+                    <div className="control-group">
+                        <label htmlFor="search-acoplados">Buscar acoplados</label>
+                        <div className="search-box acoplados-search-box">
+                            <Search size={16} className="search-icon" />
+                            <input
+                                id="search-acoplados"
+                                type="text"
+                                className="search-input"
+                                placeholder="Buscar por patente o tipo..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
+                            {search && (
+                                <button
+                                    type="button"
+                                    className="search-clear"
+                                    aria-label="Limpiar búsqueda"
+                                    onClick={() => setSearch('')}
+                                >
+                                    <X size={15} />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="control-group">
+                        <label htmlFor="page-size-acoplados">Registros por página</label>
+                        <select
+                            id="page-size-acoplados"
+                            className="select-field"
+                            value={pageSize}
+                            onChange={(e) => {
+                                setPageSize(Number(e.target.value));
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <option value={5}>5 acoplados</option>
+                            <option value={10}>10 acoplados</option>
+                            <option value={25}>25 acoplados</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div className="table-scroll">
+                    <table className="data-table">
+                        <thead>
+                            <tr>
+                                <th className="acoplados-id-col">ID</th>
+                                <th>Patente</th>
+                                <th>Tipo</th>
+                                <th className="acoplados-num-col">Capacidad</th>
+                                <th>VTV</th>
+                                <th>Seguro</th>
+                                <th className="acoplados-estado-col">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {loading && (
+                                <tr>
+                                    <td colSpan={7} className="table-empty">
+                                        Cargando registros...
+                                    </td>
+                                </tr>
+                            )}
+
+                            {!loading && acoplados.length === 0 && (
+                                <tr>
+                                    <td colSpan={7} className="table-empty">
+                                        No se encontraron acoplados.
+                                    </td>
+                                </tr>
+                            )}
+
+                            {!loading &&
+                                acoplados.map((a) => (
+                                    <tr key={a.id_acoplado}>
+                                        <td className="acoplados-id-col">{a.id_acoplado}</td>
+                                        <td>
+                                            <Link to={`/acoplados/${a.id_acoplado}`} className="record-link">
+                                                {a.patente}
+                                            </Link>
+                                        </td>
+                                        <td>{a.tipo}</td>
+                                        <td className="acoplados-num-col">
+                                            {a.capacidad.toLocaleString('es-AR')} kg
+                                        </td>
+                                        <td className="acoplados-num-col">
+                                            <VencimientoBadge fecha={a.vencimiento_vtv} />
+                                        </td>
+                                        <td className="acoplados-num-col">
+                                            <VencimientoBadge fecha={a.vencimiento_seguro} />
+                                        </td>
+                                        <td className="acoplados-estado-col">
+                                            <span className={getEstadoBadgeClass(a.estado)}>{a.estado}</span>
+                                        </td>
+                                    </tr>
+                                ))}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div className="pagination-bar">
+                    <span>
+                        {fromRecord}–{toRecord} de {total} acoplados
+                    </span>
+
+                    <div className="pagination-controls">
+                        <button
+                            type="button"
+                            className="page-btn"
+                            disabled={currentPage <= 1}
+                            onClick={() => setCurrentPage(currentPage - 1)}
+                        >
+                            Anterior
+                        </button>
+                        <span className="page-number">{currentPage}</span>
+                        <button
+                            type="button"
+                            className="page-btn"
+                            disabled={currentPage >= totalPages}
+                            onClick={() => setCurrentPage(currentPage + 1)}
+                        >
+                            Siguiente
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};

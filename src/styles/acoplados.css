@@ -1,0 +1,16 @@
+.acoplados-search-box {
+    min-width: 340px;
+}
+
+.acoplados-id-col {
+    width: 75px;
+    color: var(--text);
+}
+
+.acoplados-num-col {
+    white-space: nowrap;
+}
+
+.acoplados-estado-col {
+    width: 140px;
+}
