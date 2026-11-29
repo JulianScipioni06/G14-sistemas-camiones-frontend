@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import type { AxiosError } from 'axios';
 import { ArrowLeft, X } from 'lucide-react';
 import {
     getCamionById,
@@ -9,24 +8,13 @@ import {
     deleteCamion,
     type CamionPayload,
 } from '../services/camion.service';
-import type { ApiResponse, Camion } from '../types/models';
+import type { Camion } from '../types/models';
+import { obtenerMensajeError } from '../utils/errores';
 import '../styles/ui.css';
 import '../styles/camiones.css';
 
+
 const ESTADOS_BASE = ['Disponible', 'En viaje', 'En reparación'];
-
-type ErrorApi = ApiResponse<null> & { errores?: string[] };
-
-const obtenerMensajeError = (err: unknown, porDefecto: string): string => {
-    const data = (err as AxiosError<ErrorApi>).response?.data;
-    if (data?.errores && data.errores.length > 0) {
-        return data.errores.join('. ');
-    }
-    if (data?.msg) {
-        return data.msg;
-    }
-    return porDefecto;
-};
 
 export const CamionDetalle = () => {
     const { id } = useParams();
