@@ -1,0 +1,27 @@
+.reparaciones-search-box {
+    min-width: 340px;
+}
+
+.reparaciones-id-col {
+    width: 75px;
+    color: var(--text);
+}
+
+.reparaciones-num-col {
+    white-space: nowrap;
+}
+
+.reparaciones-estado-col {
+    width: 140px;
+}
+
+.reparaciones-desc-col {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reparaciones-full {
+    grid-column: 1 / -1;
+}
