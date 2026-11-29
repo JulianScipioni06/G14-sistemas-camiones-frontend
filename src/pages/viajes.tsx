@@ -11,7 +11,7 @@ import {
 import type {
     ApiResponse,
     Viaje,
-    CamionOption,
+    Camion,
     ChoferOption,
     ClienteOption,
 } from '../types/models';
@@ -20,7 +20,7 @@ import '../styles/viajes.css';
 
 export const Viajes = () => {
     const [viajes, setViajes] = useState<Viaje[]>([]);
-    const [camiones, setCamiones] = useState<CamionOption[]>([]);
+    const [camiones, setCamiones] = useState<Camion[]>([]);
     const [choferes, setChoferes] = useState<ChoferOption[]>([]);
     const [clientes, setClientes] = useState<ClienteOption[]>([]);
 
