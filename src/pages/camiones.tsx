@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { AxiosError } from 'axios';
 import { Truck, Search, X, AlertTriangle } from 'lucide-react';
 import { getCamiones } from '../services/camion.service';
-import type { ApiResponse, Camion } from '../types/models';
+import type { Camion } from '../types/models';
+import { obtenerMensajeError } from '../utils/errores';
 import { estadoVencimiento } from '../utils/vencimientos';
 import { VencimientoBadge } from '../components/VencimientoBadge';
 import '../styles/ui.css';
@@ -47,12 +47,7 @@ export const Camiones = () => {
                 setCamiones(res.data || []);
                 setTotal(res.total ?? 0);
             } catch (err) {
-                const axiosError = err as AxiosError<ApiResponse<null>>;
-                if (axiosError.response?.data?.msg) {
-                    setError(axiosError.response.data.msg);
-                } else {
-                    setError('Error al cargar el listado de camiones.');
-                }
+                setError(obtenerMensajeError(err, 'Error al cargar el listado de camiones'));
             } finally {
                 setLoading(false);
             }
