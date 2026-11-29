@@ -122,3 +122,16 @@ export interface Cliente {
     telefono: string;
     email?: string | null;
 }
+
+export interface Reparacion {
+    id_reparacion: number;
+    fecha_ingreso: string;
+    fecha_reparado: string | null;
+    costo: string | number | null; 
+    descripcion: string | null;
+    estado: string;
+    id_camion: number | null;
+    id_acoplado: number | null;
+    camion?: Camion | null;
+    acoplado?: Acoplado | null;
+}
