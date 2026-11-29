@@ -24,6 +24,7 @@ export const Layout = () => {
             <li><Link to="/ingresos">Ingresos</Link></li>
             <li><Link to="/gastos">Gastos</Link></li>
             <li><Link to="/camiones">Camiones</Link></li>
+            <li><Link to="/acoplados">Acoplados</Link></li>
             <li><Link to="/choferes">Choferes</Link></li>
             <li><Link to="/clientes">Clientes</Link></li>
             {/* Acá cada integrante agregará el link a su entidad */}
