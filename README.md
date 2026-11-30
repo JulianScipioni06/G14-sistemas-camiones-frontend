@@ -1,75 +1,44 @@
-# React + TypeScript + Vite
+# Sistema de Gestión Logística y Flota — Frontend (Grupo 14)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación web SPA desarrollada con **React, TypeScript y Vite** para la administración operativa y financiera de una empresa de transporte de cargas.
 
-Currently, two official plugins are available:
+## Tecnologías
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Framework y Lenguaje:** React + TypeScript + Vite
+- **Gestor de Paquetes:** `pnpm`
+- **Cliente HTTP y Enrutamiento:** Axios + React Router
+- **Estandarización:** ESLint + TypeScript
 
-## React Compiler
+## Funcionalidades
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Estructura Global:** Header, menú lateral de navegación, Footer, Perfil de usuario y Dashboard con métricas y accesos rápidos.
+- **Autenticación:** Login con JWT, registro de usuarios y recuperación de contraseña.
+- **Módulos de Gestión (10 entidades):** Usuarios, Choferes, Camiones, Acoplados, Clientes, Viajes, Reparaciones, Ingresos, Gastos e Incidencias.
+- **Operaciones por Entidad:** Listado con paginado, selector de registros por página y búsqueda dinámica; vista de detalle y edición en formulario; alta, baja y exportación de listados a **PDF** y **Excel (`.xlsx`)**.
 
-## Expanding the ESLint configuration
+## Instalación y ejecución local
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1. Clonar el repositorio e instalar dependencias:
+   ```bash
+   git clone [https://github.com/JulianScipioni06/G14-sistemas-camiones-frontend.git](https://github.com/JulianScipioni06/G14-sistemas-camiones-frontend.git)
+   cd G14-sistemas-camiones-frontend
+   pnpm install
+   ```
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+2. Crear el archivo `.env` en la raíz a partir de `sample.env` (`.env` está ignorado en Git):
+   ```bash
+   cp sample.env .env
+   ```
+   Verificar que `VITE_API_URL` apunte a la API local (`http://localhost:3000/api/v1`).
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+3. Iniciar el entorno de desarrollo:
+   ```bash
+   pnpm dev
+   ```
+   La aplicación quedará disponible en `http://localhost:5173`.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+4. Otros scripts disponibles:
+   ```bash
+   pnpm build   # Genera el bundle de producción en dist/
+   pnpm lint    # Verifica reglas de estilo y tipado
+   ```
