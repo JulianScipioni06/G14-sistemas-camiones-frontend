@@ -11,25 +11,13 @@ import '../styles/ui.css';
 import '../styles/camiones.css';
 
 export const Camiones = () => {
-    const [camiones, setCamiones] = useState<Camion[]>([]);
-    const [total, setTotal] = useState(0);
+    const [todosLosCamiones, setTodosLosCamiones] = useState<Camion[]>([]);
 
     const [search, setSearch] = useState('');
-    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [pageSize, setPageSize] = useState(10);
     const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-
-    // Espera 400 ms desde la última tecla antes de buscar
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(search.trim());
-            setCurrentPage(1);
-        }, 400);
-
-        return () => clearTimeout(timer);
-    }, [search]);
 
     useEffect(() => {
         const cargarDatos = async () => {
@@ -38,15 +26,16 @@ export const Camiones = () => {
                 setError('');
 
                 const res = await getCamiones({
-                    page: currentPage,
-                    limit: pageSize,
-                    search: debouncedSearch || undefined,
+                    page: 1,
+                    limit: 1000,
                     sortBy: 'id_camion',
                     order: 'ASC',
                 });
 
-                setCamiones(res.data || []);
-                setTotal(res.total ?? 0);
+                const ordenados = [...(res.data || [])].sort(
+                    (a, b) => a.id_camion - b.id_camion
+                );
+                setTodosLosCamiones(ordenados);
             } catch (err) {
                 setError(obtenerMensajeError(err, 'Error al cargar el listado de camiones'));
             } finally {
@@ -55,16 +44,50 @@ export const Camiones = () => {
         };
 
         void cargarDatos();
-    }, [currentPage, pageSize, debouncedSearch]);
+    }, []);
 
-    const prepararDatosReporte = async () => {
-        const res = await getCamiones({
-            page: 1,
-            limit: 1000,
-            search: debouncedSearch || undefined,
-            sortBy: 'id_camion',
-            order: 'ASC',
-        });
+    const term = search.trim().toLowerCase();
+    const esNumero = /^\d+$/.test(term);
+
+    const camionesFiltrados = todosLosCamiones.filter((item) => {
+        if (!term) {
+            return true;
+        }
+        if (esNumero) {
+            return String(item.id_camion) === term;
+        }
+        const patente = (item.patente ?? '').toLowerCase();
+        const marca = (item.marca ?? '').toLowerCase();
+        const modelo = (item.modelo ?? '').toLowerCase();
+        const estado = (item.estado ?? '').toLowerCase();
+
+        return (
+            patente.includes(term) ||
+            marca.includes(term) ||
+            modelo.includes(term) ||
+            estado.includes(term)
+        );
+    });
+
+    const total = camionesFiltrados.length;
+    let totalPages = Math.ceil(total / pageSize);
+    if (totalPages < 1) {
+        totalPages = 1;
+    }
+
+    const safePage = Math.min(currentPage, totalPages);
+    const startIndex = (safePage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const camiones = camionesFiltrados.slice(startIndex, endIndex);
+
+    let fromRecord = 0;
+    let toRecord = 0;
+    if (total > 0) {
+        fromRecord = startIndex + 1;
+        toRecord = Math.min(endIndex, total);
+    }
+
+    const prepararDatosReporte = () => {
         const fechaHoy = new Date().toISOString().slice(0, 10);
 
         return {
@@ -81,7 +104,7 @@ export const Camiones = () => {
                 'Venc. Seguro',
                 'Estado',
             ],
-            filas: (res.data || []).map((c) => [
+            filas: camionesFiltrados.map((c) => [
                 c.id_camion,
                 c.patente,
                 `${c.marca} ${c.modelo}`,
@@ -97,18 +120,18 @@ export const Camiones = () => {
         };
     };
 
-    const handleExportarExcel = async () => {
+    const handleExportarExcel = () => {
         try {
-            const datos = await prepararDatosReporte();
+            const datos = prepararDatosReporte();
             exportarExcel(datos);
         } catch (err) {
             setError(obtenerMensajeError(err, 'Error al exportar Excel de camiones'));
         }
     };
 
-    const handleExportarPDF = async () => {
+    const handleExportarPDF = () => {
         try {
-            const datos = await prepararDatosReporte();
+            const datos = prepararDatosReporte();
             exportarPDF(datos);
         } catch (err) {
             setError(obtenerMensajeError(err, 'Error al exportar PDF de camiones'));
@@ -135,18 +158,6 @@ export const Camiones = () => {
 
     const conAlertas = camiones.filter(tieneAlerta).length;
 
-    let totalPages = Math.ceil(total / pageSize);
-    if (totalPages < 1) {
-        totalPages = 1;
-    }
-
-    let fromRecord = 0;
-    let toRecord = 0;
-    if (total > 0) {
-        fromRecord = (currentPage - 1) * pageSize + 1;
-        toRecord = Math.min(currentPage * pageSize, total);
-    }
-
     return (
         <div className="page-container">
             <div className="page-header">
@@ -157,10 +168,20 @@ export const Camiones = () => {
                 </div>
 
                 <div className="page-header-actions">
-                    <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+                    <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={loading || total === 0}
+                        onClick={handleExportarExcel}
+                    >
                         Exportar Excel
                     </button>
-                    <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+                    <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={loading || total === 0}
+                        onClick={handleExportarPDF}
+                    >
                         Exportar PDF
                     </button>
                     <Link to="/camiones/nuevo" className="btn-primary">
@@ -204,16 +225,22 @@ export const Camiones = () => {
                                 id="search-camiones"
                                 type="text"
                                 className="search-input"
-                                placeholder="Buscar por patente, marca o modelo..."
+                                placeholder="Buscar por patente, marca, modelo o ID..."
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    setCurrentPage(1);
+                                }}
                             />
                             {search && (
                                 <button
                                     type="button"
                                     className="search-clear"
                                     aria-label="Limpiar búsqueda"
-                                    onClick={() => setSearch('')}
+                                    onClick={() => {
+                                        setSearch('');
+                                        setCurrentPage(1);
+                                    }}
                                 >
                                     <X size={15} />
                                 </button>
@@ -308,17 +335,17 @@ export const Camiones = () => {
                         <button
                             type="button"
                             className="page-btn"
-                            disabled={currentPage <= 1}
-                            onClick={() => setCurrentPage(currentPage - 1)}
+                            disabled={safePage <= 1}
+                            onClick={() => setCurrentPage(safePage - 1)}
                         >
                             Anterior
                         </button>
-                        <span className="page-number">{currentPage}</span>
+                        <span className="page-number">{safePage}</span>
                         <button
                             type="button"
                             className="page-btn"
-                            disabled={currentPage >= totalPages}
-                            onClick={() => setCurrentPage(currentPage + 1)}
+                            disabled={safePage >= totalPages}
+                            onClick={() => setCurrentPage(safePage + 1)}
                         >
                             Siguiente
                         </button>

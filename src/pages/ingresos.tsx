@@ -3,56 +3,78 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ingresosService } from '../services/ingresos.service';
 import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import type { Ingreso } from '../types/models';
+import { TrendingUp } from 'lucide-react';
 
 export const Ingresos = () => {
     const navigate = useNavigate();
 
-    const [ingresos, setIngresos] = useState<Ingreso[]>([]);
-    const [total, setTotal] = useState(0);
+    const [todosLosIngresos, setTodosLosIngresos] = useState<Ingreso[]>([]);
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [search, setSearch] = useState('');
     const [estado, setEstado] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-
     useEffect(() => {
-    const fetchIngresos = async () => {
-        setLoading(true);
-        try {
-        const res = await ingresosService.getAll({ page, limit, search, estado });
-        setIngresos(res.data);
-        setTotal(res.total);
-        } catch (error) {
-        console.error(error);
-        } finally {
-        setLoading(false);
+        const fetchIngresos = async () => {
+            setLoading(true);
+            try {
+                const res = await ingresosService.getAll({ page: 1, limit: 1000 });
+                const ordenados = [...(res.data || [])].sort(
+                    (a, b) => a.id_ingreso - b.id_ingreso
+                );
+                setTodosLosIngresos(ordenados);
+            } catch (error) {
+                console.error(error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchIngresos();
+    }, []);
+
+    const term = search.trim().toLowerCase();
+    const esNumero = /^\d+$/.test(term);
+
+    const ingresosFiltrados = todosLosIngresos.filter((item) => {
+        if (estado && item.estado.toLowerCase() !== estado.toLowerCase()) {
+            return false;
         }
-    };
+        if (!term) {
+            return true;
+        }
+        if (esNumero) {
+            return String(item.id_ingreso) === term;
+        }
+        const concepto = (item.concepto ?? '').toLowerCase();
+        const metodo = (item.metodo_pago ?? '').toLowerCase();
+        return concepto.includes(term) || metodo.includes(term);
+    });
 
-    fetchIngresos();
-    }, [page, limit, search, estado]);
+    const total = ingresosFiltrados.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const ingresos = ingresosFiltrados.slice((safePage - 1) * limit, safePage * limit);
 
-    const prepararDatosReporte = async () => {
-    const res = await ingresosService.getAll({ page: 1, limit: 1000, search, estado });
-    const fechaHoy = new Date().toISOString().slice(0, 10);
+    const prepararDatosReporte = () => {
+        const fechaHoy = new Date().toISOString().slice(0, 10);
 
-    return {
-        titulo: 'Reporte de Ingresos',
-        nombreArchivo: `ingresos_${fechaHoy}`,
-        columnas: ['ID', 'Concepto', 'Monto', 'Fecha', 'Método de pago', 'Viaje', 'Cliente', 'Estado'],
-        filas: res.data.map((i) => [
-        i.id_ingreso,
-        i.concepto,
-        `$${Number(i.monto).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`,
-        i.fecha.split('-').reverse().join('/'),
-        i.metodo_pago || '-',
-        i.id_viaje ?? '-',
-        i.id_cliente ?? '-',
-        i.estado,
-        ]),
-    };
+        return {
+            titulo: 'Reporte de Ingresos',
+            nombreArchivo: `ingresos_${fechaHoy}`,
+            columnas: ['ID', 'Concepto', 'Monto', 'Fecha', 'Método de pago', 'Viaje', 'Cliente', 'Estado'],
+            filas: ingresosFiltrados.map((i) => [
+                i.id_ingreso,
+                i.concepto,
+                `$${Number(i.monto).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`,
+                i.fecha.split('-').reverse().join('/'),
+                i.metodo_pago || '-',
+                i.id_viaje ?? '-',
+                i.id_cliente ?? '-',
+                i.estado,
+            ]),
+        };
     };
 
     const handleExportarExcel = async () => {
@@ -106,7 +128,10 @@ export const Ingresos = () => {
         </div>
 
         <div className="count-banner">
-        <strong>{total}</strong> ingresos encontrados
+            <TrendingUp size={18} />
+            <span>
+            <strong>{total}</strong> ingresos encontrados
+            </span>
         </div>
 
         <div className="card">

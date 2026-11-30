@@ -39,33 +39,20 @@ const getUnidad = (r: Reparacion) => {
 };
 
 export const Reparaciones = () => {
-    const [reparaciones, setReparaciones] = useState<Reparacion[]>([]);
-    const [total, setTotal] = useState(0);
+    const [todasLasReparaciones, setTodasLasReparaciones] = useState<Reparacion[]>([]);
     const [camiones, setCamiones] = useState<Camion[]>([]);
     const [acoplados, setAcoplados] = useState<Acoplado[]>([]);
 
     const [idInput, setIdInput] = useState('');
     const [patenteInput, setPatenteInput] = useState('');
-    const [filtrosTexto, setFiltrosTexto] = useState({ id: '', patente: '' });
     const [camionFiltro, setCamionFiltro] = useState('');
     const [acopladoFiltro, setAcopladoFiltro] = useState('');
     const [search, setSearch] = useState('');
-    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [estadoFiltro, setEstadoFiltro] = useState('');
     const [pageSize, setPageSize] = useState(10);
     const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(search.trim());
-            setFiltrosTexto({ id: idInput.trim(), patente: patenteInput.trim() });
-            setCurrentPage(1);
-        }, 400);
-
-        return () => clearTimeout(timer);
-    }, [search, idInput, patenteInput]);
 
     useEffect(() => {
         const cargarDatos = async () => {
@@ -74,20 +61,16 @@ export const Reparaciones = () => {
                 setError('');
 
                 const res = await getReparaciones({
-                    page: currentPage,
-                    limit: pageSize,
-                    search: debouncedSearch || undefined,
-                    estado: estadoFiltro || undefined,
-                    id_reparacion: filtrosTexto.id ? Number(filtrosTexto.id) : undefined,
-                    patente: filtrosTexto.patente || undefined,
-                    id_camion: camionFiltro ? Number(camionFiltro) : undefined,
-                    id_acoplado: acopladoFiltro ? Number(acopladoFiltro) : undefined,
+                    page: 1,
+                    limit: 1000,
                     sortBy: 'id_reparacion',
-                    order: 'DESC',
+                    order: 'ASC',
                 });
 
-                setReparaciones(res.data || []);
-                setTotal(res.total ?? 0);
+                const ordenadas = [...(res.data || [])].sort(
+                    (a, b) => a.id_reparacion - b.id_reparacion
+                );
+                setTodasLasReparaciones(ordenadas);
             } catch (err) {
                 setError(obtenerMensajeError(err, 'Error al cargar el listado de reparaciones.'));
             } finally {
@@ -96,14 +79,14 @@ export const Reparaciones = () => {
         };
 
         void cargarDatos();
-    }, [currentPage, pageSize, debouncedSearch, estadoFiltro, filtrosTexto, camionFiltro, acopladoFiltro]);
+    }, []);
 
     useEffect(() => {
         const cargarOpciones = async () => {
             try {
                 const [resCamiones, resAcoplados] = await Promise.all([
-                    getCamiones({ limit: 100, sortBy: 'patente', order: 'ASC' }),
-                    getAcoplados({ limit: 100, sortBy: 'patente', order: 'ASC' }),
+                    getCamiones({ limit: 1000, sortBy: 'patente', order: 'ASC' }),
+                    getAcoplados({ limit: 1000, sortBy: 'patente', order: 'ASC' }),
                 ]);
                 setCamiones(resCamiones.data || []);
                 setAcoplados(resAcoplados.data || []);
@@ -115,26 +98,69 @@ export const Reparaciones = () => {
         void cargarOpciones();
     }, []);
 
-    const prepararDatosReporte = async () => {
-        const res = await getReparaciones({
-            page: 1,
-            limit: 1000,
-            search: debouncedSearch || undefined,
-            estado: estadoFiltro || undefined,
-            id_reparacion: filtrosTexto.id ? Number(filtrosTexto.id) : undefined,
-            patente: filtrosTexto.patente || undefined,
-            id_camion: camionFiltro ? Number(camionFiltro) : undefined,
-            id_acoplado: acopladoFiltro ? Number(acopladoFiltro) : undefined,
-            sortBy: 'id_reparacion',
-            order: 'DESC',
-        });
+    const term = search.trim().toLowerCase();
+    const esNumero = /^\d+$/.test(term);
+    const idTrim = idInput.trim();
+    const patenteTrim = patenteInput.trim().toLowerCase();
+
+    const reparacionesFiltradas = todasLasReparaciones.filter((r) => {
+        if (estadoFiltro && r.estado.toLowerCase() !== estadoFiltro.toLowerCase()) {
+            return false;
+        }
+        if (idTrim && String(r.id_reparacion) !== idTrim) {
+            return false;
+        }
+        if (camionFiltro && r.id_camion !== Number(camionFiltro)) {
+            return false;
+        }
+        if (acopladoFiltro && r.id_acoplado !== Number(acopladoFiltro)) {
+            return false;
+        }
+        if (patenteTrim) {
+            const patCamion = (r.camion?.patente ?? '').toLowerCase();
+            const patAcoplado = (r.acoplado?.patente ?? '').toLowerCase();
+            if (!patCamion.includes(patenteTrim) && !patAcoplado.includes(patenteTrim)) {
+                return false;
+            }
+        }
+        if (!term) {
+            return true;
+        }
+        if (esNumero) {
+            return String(r.id_reparacion) === term;
+        }
+
+        const descripcion = (r.descripcion ?? '').toLowerCase();
+        const unidad = getUnidad(r).toLowerCase();
+        return descripcion.includes(term) || unidad.includes(term);
+    });
+
+    const total = reparacionesFiltradas.length;
+    let totalPages = Math.ceil(total / pageSize);
+    if (totalPages < 1) {
+        totalPages = 1;
+    }
+
+    const safePage = Math.min(currentPage, totalPages);
+    const startIndex = (safePage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const reparaciones = reparacionesFiltradas.slice(startIndex, endIndex);
+
+    let fromRecord = 0;
+    let toRecord = 0;
+    if (total > 0) {
+        fromRecord = startIndex + 1;
+        toRecord = Math.min(endIndex, total);
+    }
+
+    const prepararDatosReporte = () => {
         const fechaHoy = new Date().toISOString().slice(0, 10);
 
         return {
             titulo: 'Reporte de Reparaciones',
             nombreArchivo: `reparaciones_${fechaHoy}`,
             columnas: ['ID', 'Unidad', 'Descripción', 'Fecha Ingreso', 'Fecha Reparado', 'Costo', 'Estado'],
-            filas: (res.data || []).map((r) => [
+            filas: reparacionesFiltradas.map((r) => [
                 r.id_reparacion,
                 getUnidad(r),
                 r.descripcion || '-',
@@ -146,18 +172,18 @@ export const Reparaciones = () => {
         };
     };
 
-    const handleExportarExcel = async () => {
+    const handleExportarExcel = () => {
         try {
-            const datos = await prepararDatosReporte();
+            const datos = prepararDatosReporte();
             exportarExcel(datos);
         } catch (err) {
             setError(obtenerMensajeError(err, 'Error al exportar Excel de reparaciones'));
         }
     };
 
-    const handleExportarPDF = async () => {
+    const handleExportarPDF = () => {
         try {
-            const datos = await prepararDatosReporte();
+            const datos = prepararDatosReporte();
             exportarPDF(datos);
         } catch (err) {
             setError(obtenerMensajeError(err, 'Error al exportar PDF de reparaciones'));
@@ -180,17 +206,6 @@ export const Reparaciones = () => {
 
     const activas = reparaciones.filter((r) => r.estado !== 'Finalizada').length;
 
-    let totalPages = Math.ceil(total / pageSize);
-    if (totalPages < 1) {
-        totalPages = 1;
-    }
-
-    let fromRecord = 0;
-    let toRecord = 0;
-    if (total > 0) {
-        fromRecord = (currentPage - 1) * pageSize + 1;
-        toRecord = Math.min(currentPage * pageSize, total);
-    }
     const hayFiltros =
         search !== '' ||
         estadoFiltro !== '' ||
@@ -219,10 +234,20 @@ export const Reparaciones = () => {
                 </div>
 
                 <div className="page-header-actions">
-                    <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+                    <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={loading || total === 0}
+                        onClick={handleExportarExcel}
+                    >
                         Exportar Excel
                     </button>
-                    <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+                    <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={loading || total === 0}
+                        onClick={handleExportarPDF}
+                    >
                         Exportar PDF
                     </button>
                     <Link to="/reparaciones/nuevo" className="btn-primary">
@@ -258,16 +283,22 @@ export const Reparaciones = () => {
                                 id="search-reparaciones"
                                 type="text"
                                 className="search-input"
-                                placeholder="Buscar por descripción..."
+                                placeholder="Buscar por descripción, unidad o ID..."
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    setCurrentPage(1);
+                                }}
                             />
                             {search && (
                                 <button
                                     type="button"
                                     className="search-clear"
                                     aria-label="Limpiar búsqueda"
-                                    onClick={() => setSearch('')}
+                                    onClick={() => {
+                                        setSearch('');
+                                        setCurrentPage(1);
+                                    }}
                                 >
                                     <X size={15} />
                                 </button>
@@ -322,7 +353,10 @@ export const Reparaciones = () => {
                             className="input-field"
                             placeholder="Ej: 12"
                             value={idInput}
-                            onChange={(e) => setIdInput(e.target.value)}
+                            onChange={(e) => {
+                                setIdInput(e.target.value);
+                                setCurrentPage(1);
+                            }}
                         />
                     </div>
 
@@ -334,7 +368,10 @@ export const Reparaciones = () => {
                             className="input-field"
                             placeholder="Ej: AB123"
                             value={patenteInput}
-                            onChange={(e) => setPatenteInput(e.target.value)}
+                            onChange={(e) => {
+                                setPatenteInput(e.target.value);
+                                setCurrentPage(1);
+                            }}
                         />
                     </div>
 
@@ -451,17 +488,17 @@ export const Reparaciones = () => {
                         <button
                             type="button"
                             className="page-btn"
-                            disabled={currentPage <= 1}
-                            onClick={() => setCurrentPage(currentPage - 1)}
+                            disabled={safePage <= 1}
+                            onClick={() => setCurrentPage(safePage - 1)}
                         >
                             Anterior
                         </button>
-                        <span className="page-number">{currentPage}</span>
+                        <span className="page-number">{safePage}</span>
                         <button
                             type="button"
                             className="page-btn"
-                            disabled={currentPage >= totalPages}
-                            onClick={() => setCurrentPage(currentPage + 1)}
+                            disabled={safePage >= totalPages}
+                            onClick={() => setCurrentPage(safePage + 1)}
                         >
                             Siguiente
                         </button>
