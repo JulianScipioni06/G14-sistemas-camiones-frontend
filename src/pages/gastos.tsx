@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { gastosService } from '../services/gastos.service';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import type { Gasto } from '../types/models';
-import '../styles/ui.css';
 
 export const Gastos = () => {
     const navigate = useNavigate();
@@ -34,41 +34,43 @@ export const Gastos = () => {
     fetchGastos();
     }, [page, limit, search, estado]);
 
-    const handleExportarReporte = () => {
-    const headers = [
-        'ID',
-        'Categoria',
-        'Descripcion',
-        'Monto',
-        'Fecha',
-        'Estado',
-        'ID Camion',
-        'ID Viaje',
-        'ID Acoplado',
-        'ID Reparacion',
-    ];
-    const rows = gastos.map((g) => [
+    const prepararDatosReporte = async () => {
+    const res = await gastosService.getAll({ page: 1, limit: 1000, search, estado });
+    const fechaHoy = new Date().toISOString().slice(0, 10);
+
+    return {
+        titulo: 'Reporte de Gastos',
+        nombreArchivo: `gastos_${fechaHoy}`,
+        columnas: ['ID', 'Categoría', 'Descripción', 'Monto', 'Fecha', 'Camión', 'Viaje', 'Estado'],
+        filas: res.data.map((g) => [
         g.id_gasto,
-        `"${g.categoria}"`,
-        `"${g.descripcion ?? '-'}"`,
-        g.monto,
-        g.fecha,
-        g.estado,
+        g.categoria,
+        g.descripcion || '-',
+        `$${Number(g.monto).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`,
+        g.fecha.split('-').reverse().join('/'),
         g.id_camion ?? '-',
         g.id_viaje ?? '-',
-        g.id_acoplado ?? '-',
-        g.id_reparacion ?? '-',
-    ]);
+        g.estado,
+        ]),
+    };
+    };
 
-    const csvContent = [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+    const handleExportarExcel = async () => {
+    try {
+        const datos = await prepararDatosReporte();
+        exportarExcel(datos);
+    } catch (error) {
+        console.error('Error al exportar Excel:', error);
+    }
+    };
 
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `reporte_gastos_${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const handleExportarPDF = async () => {
+    try {
+        const datos = await prepararDatosReporte();
+        exportarPDF(datos);
+    } catch (error) {
+        console.error('Error al exportar PDF:', error);
+    }
     };
 
     const getBadgeClass = (estadoGasto: string) => {
@@ -87,12 +89,15 @@ export const Gastos = () => {
             <p>Consultá y gestioná los gastos operativos, mantenimiento y viajes.</p>
         </div>
         <div className="page-header-actions">
-            <button type="button" className="btn-outline" onClick={handleExportarReporte}>
-            Exportar reporte
+            <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+            Exportar Excel
+            </button>
+            <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+            Exportar PDF
             </button>
             <button
             type="button"
-            className="btn-outline"
+            className="btn-primary"
             onClick={() => navigate('/gastos/nuevo')}
             >
             Nuevo gasto
@@ -108,7 +113,7 @@ export const Gastos = () => {
         <div className="card-toolbar">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
             <div className="control-group">
-            <label htmlFor="search-gastos">Buscar gastos</label>
+                <label htmlFor="search-gastos">Buscar gastos</label>
                 <div className="search-box">
                 <span className="search-icon"></span>
                 <input
