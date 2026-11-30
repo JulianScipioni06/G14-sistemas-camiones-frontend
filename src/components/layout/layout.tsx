@@ -1,4 +1,4 @@
-import { Link, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { getStoredUser, logoutRequest } from '../../services/auth.service';
 import './Layout.css';
 
@@ -7,36 +7,38 @@ export const Layout = () => {
 
   let headerTitle = 'Panel de Gestión';
   if (currentUser) {
-    headerTitle = `Panel de Gestión · ${currentUser.usuario}`;
+    headerTitle = `Panel de Gestión · ${currentUser.usuario} (${currentUser.rol})`;
   }
 
   return (
     <div className="app-layout">
       <aside className="sidebar">
-        <h2>Sistema Camiones</h2>
-        <nav>
+        <div className="sidebar-brand">
+          <h2 className="sidebar-title">Sistema Camiones</h2>
+        </div>
+
+        <nav className="sidebar-nav">
           <ul>
-            <li><Link to="/">Inicio / Dashboard</Link></li>
-            <li><Link to="/perfil">Mi Perfil</Link></li>
-            <li><Link to="/usuarios">Usuarios</Link></li>
-            <li><Link to="/viajes">Viajes</Link></li>
-            <li><Link to="/incidencias">Incidencias</Link></li>
-            <li><Link to="/ingresos">Ingresos</Link></li>
-            <li><Link to="/gastos">Gastos</Link></li>
-            <li><Link to="/camiones">Camiones</Link></li>
-            <li><Link to="/acoplados">Acoplados</Link></li>
-            <li><Link to="/reparaciones">Reparaciones</Link></li>
-            <li><Link to="/choferes">Choferes</Link></li>
-            <li><Link to="/clientes">Clientes</Link></li>
-            {/* Acá cada integrante agregará el link a su entidad */}
+            <li><NavLink to="/" end>Inicio / Dashboard</NavLink></li>
+            <li><NavLink to="/perfil">Mi Perfil</NavLink></li>
+            <li><NavLink to="/usuarios">Usuarios</NavLink></li>
+            <li><NavLink to="/viajes">Viajes</NavLink></li>
+            <li><NavLink to="/incidencias">Incidencias</NavLink></li>
+            <li><NavLink to="/ingresos">Ingresos</NavLink></li>
+            <li><NavLink to="/gastos">Gastos</NavLink></li>
+            <li><NavLink to="/camiones">Camiones</NavLink></li>
+            <li><NavLink to="/acoplados">Acoplados</NavLink></li>
+            <li><NavLink to="/reparaciones">Reparaciones</NavLink></li>
+            <li><NavLink to="/choferes">Choferes</NavLink></li>
+            <li><NavLink to="/clientes">Clientes</NavLink></li>
           </ul>
         </nav>
       </aside>
 
       <div className="main-container">
         <header className="header">
-          <span>{headerTitle}</span>
-          <Link to="/login" onClick={logoutRequest}>
+          <span className="header-title">{headerTitle}</span>
+          <Link to="/login" className="header-logout" onClick={logoutRequest}>
             Cerrar sesión
           </Link>
         </header>
