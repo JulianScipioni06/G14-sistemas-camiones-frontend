@@ -1,10 +1,12 @@
 .login-page {
     min-height: 100svh;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 24px 16px;
     box-sizing: border-box;
+    background-color: var(--bg-page);
     text-align: left;
 }
 
@@ -15,7 +17,7 @@
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 32px 28px;
-    box-shadow: var(--shadow);
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
     box-sizing: border-box;
 }
 
@@ -47,6 +49,7 @@
 }
 
 .login-subtitle {
+    margin: 0;
     font-size: 14px;
     color: var(--text);
 }
@@ -62,6 +65,19 @@
     color: #dc2626;
     background: rgba(220, 38, 38, 0.1);
     border: 1px solid rgba(220, 38, 38, 0.35);
+}
+
+.login-success {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #15803d;
+    background: rgba(22, 163, 74, 0.1);
+    border: 1px solid rgba(22, 163, 74, 0.35);
 }
 
 .login-form {
@@ -113,6 +129,24 @@
     border-color: var(--accent);
 }
 
+.login-select {
+    width: 100%;
+    padding: 10px 12px 10px 38px;
+    font-size: 15px;
+    font-family: var(--sans);
+    color: var(--text-h);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease;
+}
+
+.login-select:focus {
+    border-color: var(--accent);
+}
+
 .login-toggle-password {
     position: absolute;
     right: 10px;
@@ -127,6 +161,23 @@
 
 .login-toggle-password:hover {
     color: var(--text-h);
+}
+
+.login-forgot-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -6px;
+}
+
+.login-link {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.login-link:hover {
+    text-decoration: underline;
 }
 
 .login-submit {
@@ -150,4 +201,23 @@
 .login-submit:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+}
+
+.login-footer-links {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.login-footer-links a {
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.login-footer-links a:hover {
+    text-decoration: underline;
 }
