@@ -23,6 +23,7 @@ import { Acoplados } from '../pages/acoplados';
 import { AcopladoDetalle } from '../pages/acopladoDetalle';
 import { Reparaciones } from '../pages/reparaciones';
 import { ReparacionDetalle } from '../pages/reparacionDetalle';
+import { Perfil } from '../pages/perfil';
 
 
 export const AppRouter = () => {
@@ -66,6 +67,7 @@ export const AppRouter = () => {
                 <Route path="/clientes" element={<Clientes />} />
                 <Route path="/clientes/nuevo" element={<ClienteDetalle />} />
                 <Route path="/clientes/:id" element={<ClienteDetalle />} />
+                <Route path="/perfil" element={<Perfil />} />
             </Route>
             </Route>
         </Routes>
