@@ -24,6 +24,8 @@ import { AcopladoDetalle } from '../pages/acopladoDetalle';
 import { Reparaciones } from '../pages/reparaciones';
 import { ReparacionDetalle } from '../pages/reparacionDetalle';
 import { Perfil } from '../pages/perfil';
+import { Registro } from '../pages/registro';
+import { RecuperarContrasena } from '../pages/recuperarContrasena';
 
 
 export const AppRouter = () => {
@@ -32,6 +34,8 @@ export const AppRouter = () => {
         <Routes>
             {/* Rutas públicas (sin sidebar) */}
             <Route path="/login" element={<Login />} />
+            <Route path="/registro" element={<Registro />} />
+            <Route path="/recuperar-contrasena" element={<RecuperarContrasena />} />
 
             {/* Rutas privadas (con Layout: Sidebar + Header + Footer) */}
             <Route element={<ProtectedRoute />}>
