@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ingresosService } from '../services/ingresos.service';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import type { Ingreso } from '../types/models';
-import '../styles/ui.css';
 
 export const Ingresos = () => {
     const navigate = useNavigate();
@@ -34,28 +34,43 @@ export const Ingresos = () => {
     fetchIngresos();
     }, [page, limit, search, estado]);
 
-    const handleExportarReporte = () => {
-    const headers = ['ID', 'Concepto', 'Monto', 'Fecha', 'Metodo Pago', 'Estado', 'ID Viaje', 'ID Cliente'];
-    const rows = ingresos.map((i) => [
+    const prepararDatosReporte = async () => {
+    const res = await ingresosService.getAll({ page: 1, limit: 1000, search, estado });
+    const fechaHoy = new Date().toISOString().slice(0, 10);
+
+    return {
+        titulo: 'Reporte de Ingresos',
+        nombreArchivo: `ingresos_${fechaHoy}`,
+        columnas: ['ID', 'Concepto', 'Monto', 'Fecha', 'Método de pago', 'Viaje', 'Cliente', 'Estado'],
+        filas: res.data.map((i) => [
         i.id_ingreso,
-        `"${i.concepto}"`,
-        i.monto,
-        i.fecha,
-        i.metodo_pago ?? '-',
-        i.estado,
+        i.concepto,
+        `$${Number(i.monto).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`,
+        i.fecha.split('-').reverse().join('/'),
+        i.metodo_pago || '-',
         i.id_viaje ?? '-',
         i.id_cliente ?? '-',
-    ]);
+        i.estado,
+        ]),
+    };
+    };
 
-    const csvContent = [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+    const handleExportarExcel = async () => {
+    try {
+        const datos = await prepararDatosReporte();
+        exportarExcel(datos);
+    } catch (error) {
+        console.error('Error al exportar Excel:', error);
+    }
+    };
 
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `reporte_ingresos_${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const handleExportarPDF = async () => {
+    try {
+        const datos = await prepararDatosReporte();
+        exportarPDF(datos);
+    } catch (error) {
+        console.error('Error al exportar PDF:', error);
+    }
     };
 
     const getBadgeClass = (estadoIngreso: string) => {
@@ -74,12 +89,15 @@ export const Ingresos = () => {
             <p>Consultá y gestioná los ingresos por fletes y servicios.</p>
         </div>
         <div className="page-header-actions">
-            <button type="button" className="btn-outline" onClick={handleExportarReporte}>
-            Exportar reporte
+            <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+            Exportar Excel
+            </button>
+            <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+            Exportar PDF
             </button>
             <button
             type="button"
-            className="btn-outline"
+            className="btn-primary"
             onClick={() => navigate('/ingresos/nuevo')}
             >
             Nuevo ingreso
