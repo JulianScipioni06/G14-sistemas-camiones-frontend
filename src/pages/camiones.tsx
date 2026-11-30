@@ -5,6 +5,7 @@ import { getCamiones } from '../services/camion.service';
 import type { Camion } from '../types/models';
 import { obtenerMensajeError } from '../utils/errores';
 import { estadoVencimiento } from '../utils/vencimientos';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import { VencimientoBadge } from '../components/VencimientoBadge';
 import '../styles/ui.css';
 import '../styles/camiones.css';
@@ -56,6 +57,64 @@ export const Camiones = () => {
         void cargarDatos();
     }, [currentPage, pageSize, debouncedSearch]);
 
+    const prepararDatosReporte = async () => {
+        const res = await getCamiones({
+            page: 1,
+            limit: 1000,
+            search: debouncedSearch || undefined,
+            sortBy: 'id_camion',
+            order: 'ASC',
+        });
+        const fechaHoy = new Date().toISOString().slice(0, 10);
+
+        return {
+            titulo: 'Reporte de Camiones',
+            nombreArchivo: `camiones_${fechaHoy}`,
+            columnas: [
+                'ID',
+                'Patente',
+                'Marca / Modelo',
+                'Capacidad (kgs)',
+                'Tara (kgs)',
+                'Kms',
+                'Venc. VTV',
+                'Venc. Seguro',
+                'Estado',
+            ],
+            filas: (res.data || []).map((c) => [
+                c.id_camion,
+                c.patente,
+                `${c.marca} ${c.modelo}`,
+                c.capacidad,
+                c.tara,
+                `${c.kms_recorridos.toLocaleString('es-AR')} km`,
+                c.vencimiento_vtv ? c.vencimiento_vtv.slice(0, 10).split('-').reverse().join('/') : '-',
+                c.vencimiento_seguro
+                    ? c.vencimiento_seguro.slice(0, 10).split('-').reverse().join('/')
+                    : '-',
+                c.estado,
+            ]),
+        };
+    };
+
+    const handleExportarExcel = async () => {
+        try {
+            const datos = await prepararDatosReporte();
+            exportarExcel(datos);
+        } catch (err) {
+            setError(obtenerMensajeError(err, 'Error al exportar Excel de camiones'));
+        }
+    };
+
+    const handleExportarPDF = async () => {
+        try {
+            const datos = await prepararDatosReporte();
+            exportarPDF(datos);
+        } catch (err) {
+            setError(obtenerMensajeError(err, 'Error al exportar PDF de camiones'));
+        }
+    };
+
     const getEstadoBadgeClass = (estado: string) => {
         const normalizado = estado.toLowerCase();
         if (normalizado === 'disponible') {
@@ -97,9 +156,17 @@ export const Camiones = () => {
                     <p>Consultá el estado de la flota y los vencimientos de VTV y seguro.</p>
                 </div>
 
-                <Link to="/camiones/nuevo" className="btn-outline">
-                    Nuevo camión
-                </Link>
+                <div className="page-header-actions">
+                    <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+                        Exportar Excel
+                    </button>
+                    <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+                        Exportar PDF
+                    </button>
+                    <Link to="/camiones/nuevo" className="btn-primary">
+                        Nuevo camión
+                    </Link>
+                </div>
             </div>
 
             {error && (

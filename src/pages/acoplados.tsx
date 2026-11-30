@@ -5,6 +5,7 @@ import { getAcoplados } from '../services/acoplado.service';
 import type { Acoplado } from '../types/models';
 import { estadoVencimiento } from '../utils/vencimientos';
 import { obtenerMensajeError } from '../utils/errores';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import { VencimientoBadge } from '../components/VencimientoBadge';
 import '../styles/ui.css';
 import '../styles/camiones.css'; 
@@ -56,6 +57,62 @@ export const Acoplados = () => {
         void cargarDatos();
     }, [currentPage, pageSize, debouncedSearch]);
 
+    const prepararDatosReporte = async () => {
+        const res = await getAcoplados({
+            page: 1,
+            limit: 1000,
+            search: debouncedSearch || undefined,
+            sortBy: 'id_acoplado',
+            order: 'ASC',
+        });
+        const fechaHoy = new Date().toISOString().slice(0, 10);
+
+        return {
+            titulo: 'Reporte de Acoplados',
+            nombreArchivo: `acoplados_${fechaHoy}`,
+            columnas: [
+                'ID',
+                'Patente',
+                'Tipo',
+                'Capacidad (kgs)',
+                'Tara (kgs)',
+                'Venc. VTV',
+                'Venc. Seguro',
+                'Estado',
+            ],
+            filas: (res.data || []).map((a) => [
+                a.id_acoplado,
+                a.patente,
+                a.tipo,
+                a.capacidad,
+                a.tara,
+                a.vencimiento_vtv ? a.vencimiento_vtv.slice(0, 10).split('-').reverse().join('/') : '-',
+                a.vencimiento_seguro
+                    ? a.vencimiento_seguro.slice(0, 10).split('-').reverse().join('/')
+                    : '-',
+                a.estado,
+            ]),
+        };
+    };
+
+    const handleExportarExcel = async () => {
+        try {
+            const datos = await prepararDatosReporte();
+            exportarExcel(datos);
+        } catch (err) {
+            setError(obtenerMensajeError(err, 'Error al exportar Excel de acoplados'));
+        }
+    };
+
+    const handleExportarPDF = async () => {
+        try {
+            const datos = await prepararDatosReporte();
+            exportarPDF(datos);
+        } catch (err) {
+            setError(obtenerMensajeError(err, 'Error al exportar PDF de acoplados'));
+        }
+    };
+
     const getEstadoBadgeClass = (estado: string) => {
         const normalizado = estado.toLowerCase();
         if (normalizado === 'disponible') {
@@ -97,9 +154,17 @@ export const Acoplados = () => {
                     <p>Consultá el estado de los acoplados y los vencimientos de VTV y seguro.</p>
                 </div>
 
-                <Link to="/acoplados/nuevo" className="btn-outline">
-                    Nuevo acoplado
-                </Link>
+                <div className="page-header-actions">
+                    <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+                        Exportar Excel
+                    </button>
+                    <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+                        Exportar PDF
+                    </button>
+                    <Link to="/acoplados/nuevo" className="btn-primary">
+                        Nuevo acoplado
+                    </Link>
+                </div>
             </div>
 
             {error && (
