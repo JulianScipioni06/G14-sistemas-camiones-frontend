@@ -21,26 +21,29 @@ export const Incidencias = () => {
 
     useEffect(() => {
         const cargarDatos = async () => {
-        try {
-            setLoading(true);
-            setError('');
-            const [resIncidencias, resViajes] = await Promise.all([
-                getIncidencias(),
-                getViajes(),
-            ]);
+            try {
+                setLoading(true);
+                setError('');
+                const [resIncidencias, resViajes] = await Promise.all([
+                    getIncidencias(),
+                    getViajes(),
+                ]);
 
-            setIncidencias(resIncidencias.data || []);
-            setViajes(resViajes.data || []);
-        } catch (err) {
-            const axiosError = err as AxiosError<ApiResponse<null>>;
-            if (axiosError.response?.data?.msg) {
-                setError(axiosError.response.data.msg);
-            } else {
-                setError('Error al cargar el listado de incidencias.');
+                const ordenadas = [...(resIncidencias.data || [])].sort(
+                    (a, b) => a.id_incidencia - b.id_incidencia
+                );
+                setIncidencias(ordenadas);
+                setViajes(resViajes.data || []);
+            } catch (err) {
+                const axiosError = err as AxiosError<ApiResponse<null>>;
+                if (axiosError.response?.data?.msg) {
+                    setError(axiosError.response.data.msg);
+                } else {
+                    setError('Error al cargar el listado de incidencias.');
+                }
+            } finally {
+                setLoading(false);
             }
-        } finally {
-            setLoading(false);
-        }
         };
 
         void cargarDatos();
@@ -82,16 +85,20 @@ export const Incidencias = () => {
     };
 
     const term = search.trim().toLowerCase();
+    const esNumero = /^\d+$/.test(term);
+
     const incidenciasFiltradas = incidencias.filter((item) => {
         if (!term) {
             return true;
+        }
+        if (esNumero) {
+            return String(item.id_incidencia) === term;
         }
         const viajeTexto = getViajeLabel(item.id_viaje).toLowerCase();
         const fechaTexto = formatFechaHora(item.fecha_hora).toLowerCase();
 
         return (
-            String(item.id_incidencia).includes(term) ||
-            item.descripcion.toLowerCase().includes(term) ||
+            (item.descripcion ?? '').toLowerCase().includes(term) ||
             viajeTexto.includes(term) ||
             fechaTexto.includes(term)
         );
