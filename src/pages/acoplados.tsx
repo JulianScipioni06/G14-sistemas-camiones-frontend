@@ -8,28 +8,17 @@ import { obtenerMensajeError } from '../utils/errores';
 import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import { VencimientoBadge } from '../components/VencimientoBadge';
 import '../styles/ui.css';
-import '../styles/camiones.css'; 
+import '../styles/camiones.css';
 import '../styles/acoplados.css';
 
 export const Acoplados = () => {
-    const [acoplados, setAcoplados] = useState<Acoplado[]>([]);
-    const [total, setTotal] = useState(0);
+    const [todosLosAcoplados, setTodosLosAcoplados] = useState<Acoplado[]>([]);
 
     const [search, setSearch] = useState('');
-    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [pageSize, setPageSize] = useState(10);
     const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(search.trim());
-            setCurrentPage(1);
-        }, 400);
-
-        return () => clearTimeout(timer);
-    }, [search]);
 
     useEffect(() => {
         const cargarDatos = async () => {
@@ -38,15 +27,16 @@ export const Acoplados = () => {
                 setError('');
 
                 const res = await getAcoplados({
-                    page: currentPage,
-                    limit: pageSize,
-                    search: debouncedSearch || undefined,
+                    page: 1,
+                    limit: 1000,
                     sortBy: 'id_acoplado',
                     order: 'ASC',
                 });
 
-                setAcoplados(res.data || []);
-                setTotal(res.total ?? 0);
+                const ordenados = [...(res.data || [])].sort(
+                    (a, b) => a.id_acoplado - b.id_acoplado
+                );
+                setTodosLosAcoplados(ordenados);
             } catch (err) {
                 setError(obtenerMensajeError(err, 'Error al cargar el listado de acoplados.'));
             } finally {
@@ -55,16 +45,48 @@ export const Acoplados = () => {
         };
 
         void cargarDatos();
-    }, [currentPage, pageSize, debouncedSearch]);
+    }, []);
 
-    const prepararDatosReporte = async () => {
-        const res = await getAcoplados({
-            page: 1,
-            limit: 1000,
-            search: debouncedSearch || undefined,
-            sortBy: 'id_acoplado',
-            order: 'ASC',
-        });
+    const term = search.trim().toLowerCase();
+    const esNumero = /^\d+$/.test(term);
+
+    const acopladosFiltrados = todosLosAcoplados.filter((item) => {
+        if (!term) {
+            return true;
+        }
+        if (esNumero) {
+            return String(item.id_acoplado) === term;
+        }
+        const patente = (item.patente ?? '').toLowerCase();
+        const tipo = (item.tipo ?? '').toLowerCase();
+        const estado = (item.estado ?? '').toLowerCase();
+
+        return (
+            patente.includes(term) ||
+            tipo.includes(term) ||
+            estado.includes(term)
+        );
+    });
+
+    const total = acopladosFiltrados.length;
+    let totalPages = Math.ceil(total / pageSize);
+    if (totalPages < 1) {
+        totalPages = 1;
+    }
+
+    const safePage = Math.min(currentPage, totalPages);
+    const startIndex = (safePage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const acoplados = acopladosFiltrados.slice(startIndex, endIndex);
+
+    let fromRecord = 0;
+    let toRecord = 0;
+    if (total > 0) {
+        fromRecord = startIndex + 1;
+        toRecord = Math.min(endIndex, total);
+    }
+
+    const prepararDatosReporte = () => {
         const fechaHoy = new Date().toISOString().slice(0, 10);
 
         return {
@@ -80,7 +102,7 @@ export const Acoplados = () => {
                 'Venc. Seguro',
                 'Estado',
             ],
-            filas: (res.data || []).map((a) => [
+            filas: acopladosFiltrados.map((a) => [
                 a.id_acoplado,
                 a.patente,
                 a.tipo,
@@ -95,18 +117,18 @@ export const Acoplados = () => {
         };
     };
 
-    const handleExportarExcel = async () => {
+    const handleExportarExcel = () => {
         try {
-            const datos = await prepararDatosReporte();
+            const datos = prepararDatosReporte();
             exportarExcel(datos);
         } catch (err) {
             setError(obtenerMensajeError(err, 'Error al exportar Excel de acoplados'));
         }
     };
 
-    const handleExportarPDF = async () => {
+    const handleExportarPDF = () => {
         try {
-            const datos = await prepararDatosReporte();
+            const datos = prepararDatosReporte();
             exportarPDF(datos);
         } catch (err) {
             setError(obtenerMensajeError(err, 'Error al exportar PDF de acoplados'));
@@ -133,18 +155,6 @@ export const Acoplados = () => {
 
     const conAlertas = acoplados.filter(tieneAlerta).length;
 
-    let totalPages = Math.ceil(total / pageSize);
-    if (totalPages < 1) {
-        totalPages = 1;
-    }
-
-    let fromRecord = 0;
-    let toRecord = 0;
-    if (total > 0) {
-        fromRecord = (currentPage - 1) * pageSize + 1;
-        toRecord = Math.min(currentPage * pageSize, total);
-    }
-
     return (
         <div className="page-container">
             <div className="page-header">
@@ -155,10 +165,20 @@ export const Acoplados = () => {
                 </div>
 
                 <div className="page-header-actions">
-                    <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+                    <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={loading || total === 0}
+                        onClick={handleExportarExcel}
+                    >
                         Exportar Excel
                     </button>
-                    <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+                    <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={loading || total === 0}
+                        onClick={handleExportarPDF}
+                    >
                         Exportar PDF
                     </button>
                     <Link to="/acoplados/nuevo" className="btn-primary">
@@ -202,16 +222,22 @@ export const Acoplados = () => {
                                 id="search-acoplados"
                                 type="text"
                                 className="search-input"
-                                placeholder="Buscar por patente o tipo..."
+                                placeholder="Buscar por patente, tipo o ID..."
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    setCurrentPage(1);
+                                }}
                             />
                             {search && (
                                 <button
                                     type="button"
                                     className="search-clear"
                                     aria-label="Limpiar búsqueda"
-                                    onClick={() => setSearch('')}
+                                    onClick={() => {
+                                        setSearch('');
+                                        setCurrentPage(1);
+                                    }}
                                 >
                                     <X size={15} />
                                 </button>
@@ -304,17 +330,17 @@ export const Acoplados = () => {
                         <button
                             type="button"
                             className="page-btn"
-                            disabled={currentPage <= 1}
-                            onClick={() => setCurrentPage(currentPage - 1)}
+                            disabled={safePage <= 1}
+                            onClick={() => setCurrentPage(safePage - 1)}
                         >
                             Anterior
                         </button>
-                        <span className="page-number">{currentPage}</span>
+                        <span className="page-number">{safePage}</span>
                         <button
                             type="button"
                             className="page-btn"
-                            disabled={currentPage >= totalPages}
-                            onClick={() => setCurrentPage(currentPage + 1)}
+                            disabled={safePage >= totalPages}
+                            onClick={() => setCurrentPage(safePage + 1)}
                         >
                             Siguiente
                         </button>

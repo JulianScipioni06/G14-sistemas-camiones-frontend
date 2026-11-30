@@ -33,30 +33,34 @@ export const Viajes = () => {
 
     useEffect(() => {
         const cargarDatos = async () => {
-        try {
-            setLoading(true);
-            setError('');
-            const [resViajes, resCamiones, resChoferes, resClientes] = await Promise.all([
-                getViajes(),
-                getCamionesOptions(),
-                getChoferesOptions(),
-                getClientesOptions(),
-            ]);
+            try {
+                setLoading(true);
+                setError('');
+                const [resViajes, resCamiones, resChoferes, resClientes] = await Promise.all([
+                    getViajes(),
+                    getCamionesOptions(),
+                    getChoferesOptions(),
+                    getClientesOptions(),
+                ]);
 
-            setViajes(resViajes.data || []);
-            setCamiones(resCamiones.data || []);
-            setChoferes(resChoferes.data || []);
-            setClientes(resClientes.data || []);
-        } catch (err) {
-            const axiosError = err as AxiosError<ApiResponse<null>>;
-            if (axiosError.response?.data?.msg) {
-                setError(axiosError.response.data.msg);
-            } else {
-                setError('Error al cargar el listado de viajes.');
+                const viajesOrdenados = [...(resViajes.data || [])].sort(
+                    (a, b) => a.id_viaje - b.id_viaje
+                );
+
+                setViajes(viajesOrdenados);
+                setCamiones(resCamiones.data || []);
+                setChoferes(resChoferes.data || []);
+                setClientes(resClientes.data || []);
+            } catch (err) {
+                const axiosError = err as AxiosError<ApiResponse<null>>;
+                if (axiosError.response?.data?.msg) {
+                    setError(axiosError.response.data.msg);
+                } else {
+                    setError('Error al cargar el listado de viajes.');
+                }
+            } finally {
+                setLoading(false);
             }
-        } finally {
-            setLoading(false);
-        }
         };
 
         void cargarDatos();
@@ -118,19 +122,28 @@ export const Viajes = () => {
     };
 
     const term = search.trim().toLowerCase();
+    const esNumero = /^\d+$/.test(term);
+
     const viajesFiltrados = viajes.filter((item) => {
         if (!term) {
             return true;
         }
+
+        if (esNumero) {
+            return String(item.id_viaje) === term;
+        }
+
         const patente = getCamionPatente(item.id_camion).toLowerCase();
         const chofer = getChoferNombre(item.id_chofer).toLowerCase();
         const cliente = getClienteNombre(item.id_cliente).toLowerCase();
+        const remito = (item.remito ?? '').toLowerCase();
+        const destino = (item.destino ?? '').toLowerCase();
+        const estado = (item.estado ?? '').toLowerCase();
 
         return (
-            String(item.id_viaje).includes(term) ||
-            item.remito.toLowerCase().includes(term) ||
-            item.destino.toLowerCase().includes(term) ||
-            item.estado.toLowerCase().includes(term) ||
+            remito.includes(term) ||
+            destino.includes(term) ||
+            estado.includes(term) ||
             patente.includes(term) ||
             chofer.includes(term) ||
             cliente.includes(term)
@@ -213,7 +226,7 @@ export const Viajes = () => {
                 >
                     Exportar PDF
                 </button>
-                <Link to="/viajes/nuevo" className="btn-outline">
+                <Link to="/viajes/nuevo" className="btn-primary">
                     Nuevo viaje
                 </Link>
             </div>

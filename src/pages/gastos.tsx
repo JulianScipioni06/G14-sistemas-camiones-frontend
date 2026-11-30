@@ -3,36 +3,59 @@ import { Link, useNavigate } from 'react-router-dom';
 import { gastosService } from '../services/gastos.service';
 import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import type { Gasto } from '../types/models';
+import { TrendingDown } from 'lucide-react';
 
 export const Gastos = () => {
     const navigate = useNavigate();
 
-    const [gastos, setGastos] = useState<Gasto[]>([]);
-    const [total, setTotal] = useState(0);
+    const [todosLosGastos, setTodosLosGastos] = useState<Gasto[]>([]);
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [search, setSearch] = useState('');
     const [estado, setEstado] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-
     useEffect(() => {
-    const fetchGastos = async () => {
-        setLoading(true);
-        try {
-        const res = await gastosService.getAll({ page, limit, search, estado });
-        setGastos(res.data);
-        setTotal(res.total);
-        } catch (error) {
-        console.error(error);
-        } finally {
-        setLoading(false);
-        }
-    };
+        const fetchGastos = async () => {
+            setLoading(true);
+            try {
+                const res = await gastosService.getAll({ page: 1, limit: 1000 });
+                const ordenados = [...(res.data || [])].sort(
+                    (a, b) => a.id_gasto - b.id_gasto
+                );
+                setTodosLosGastos(ordenados);
+            } catch (error) {
+                console.error(error);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-    fetchGastos();
-    }, [page, limit, search, estado]);
+        fetchGastos();
+    }, []);
+
+    const term = search.trim().toLowerCase();
+    const esNumero = /^\d+$/.test(term);
+
+    const gastosFiltrados = todosLosGastos.filter((item) => {
+        if (estado && item.estado.toLowerCase() !== estado.toLowerCase()) {
+            return false;
+        }
+        if (!term) {
+            return true;
+        }
+        if (esNumero) {
+            return String(item.id_gasto) === term;
+        }
+        const categoria = (item.categoria ?? '').toLowerCase();
+        const descripcion = (item.descripcion ?? '').toLowerCase();
+        return categoria.includes(term) || descripcion.includes(term);
+    });
+
+    const total = gastosFiltrados.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const gastos = gastosFiltrados.slice((safePage - 1) * limit, safePage * limit);
 
     const prepararDatosReporte = async () => {
     const res = await gastosService.getAll({ page: 1, limit: 1000, search, estado });
@@ -106,7 +129,10 @@ export const Gastos = () => {
         </div>
 
         <div className="count-banner">
-        <strong>{total}</strong> gastos encontrados
+            <TrendingDown size={18} />
+            <span>
+            <strong>{total}</strong> gastos encontrados
+            </span>
         </div>
 
         <div className="card">

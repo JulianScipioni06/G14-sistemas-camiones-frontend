@@ -168,7 +168,7 @@ export const Incidencias = () => {
                 >
                     Exportar PDF
                 </button>
-                <Link to="/incidencias/nuevo" className="btn-outline">
+                <Link to="/incidencias/nuevo" className="btn-primary">
                     Nueva incidencia
                 </Link>
             </div>

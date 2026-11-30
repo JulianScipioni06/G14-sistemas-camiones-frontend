@@ -22,7 +22,8 @@ export const Usuarios = () => {
             setLoading(true);
             setError('');
             const res = await getUsuarios();
-            setUsuarios(res.data || []);
+            const ordenados = [...(res.data || [])].sort((a, b) => a.id_usuario - b.id_usuario);
+            setUsuarios(ordenados);
         } catch (err) {
             const axiosError = err as AxiosError<ApiResponse<null>>;
             if (axiosError.response?.data?.msg) {
@@ -49,14 +50,20 @@ export const Usuarios = () => {
     };
 
     const term = search.trim().toLowerCase();
+    const esNumero = /^\d+$/.test(term);
+
     const usuariosFiltrados = usuarios.filter((item) => {
         if (!term) {
-        return true;
+            return true;
         }
+
+        if (esNumero) {
+            return String(item.id_usuario) === term;
+        }
+
         return (
-        String(item.id_usuario).includes(term) ||
-        item.usuario.toLowerCase().includes(term) ||
-        item.rol.toLowerCase().includes(term)
+            item.usuario.toLowerCase().includes(term) ||
+            item.rol.toLowerCase().includes(term)
         );
     });
 
@@ -140,7 +147,7 @@ export const Usuarios = () => {
                 >
                     Exportar PDF
                 </button>
-                <Link to="/usuarios/nuevo" className="btn-outline">
+                <Link to="/usuarios/nuevo" className="btn-primary">
                     Nuevo usuario
                 </Link>
             </div>

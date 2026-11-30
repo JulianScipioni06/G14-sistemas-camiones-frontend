@@ -199,7 +199,7 @@ export const Perfil = () => {
             {!editandoPerfil && (
             <button
                 type="button"
-                className="btn-outline"
+                className="btn-primary"
                 onClick={() => setEditandoPerfil(true)}
             >
                 Editar usuario
@@ -208,10 +208,6 @@ export const Perfil = () => {
         </div>
 
         <div className="form-grid">
-            <div className="form-field">
-            <label>ID de usuario</label>
-            <input type="text" className="input-field" value={userLocal.id_usuario} readOnly />
-            </div>
 
             <div className="form-field">
             <label>Nombre de usuario *</label>
@@ -261,7 +257,7 @@ export const Perfil = () => {
             </div>
             <button
             type="button"
-            className="btn-outline"
+            className="btn-primary"
             onClick={() => setShowPass((prev) => !prev)}
             >
             {showPass ? <EyeOff size={15} /> : <Eye size={15} />}

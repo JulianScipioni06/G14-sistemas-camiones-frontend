@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import {
     Truck,
     AlertTriangle,
-    Users,
     Building2,
     ArrowRight,
     Plus,
+    Route
 } from 'lucide-react';
 import api from '../api/axios';
 import { getStoredUser } from '../services/auth.service';
@@ -146,7 +146,7 @@ export const Home = () => {
                 <span className="stat-sub">{textoEnCurso}</span>
             </div>
             <div className="stat-icon-box">
-                <Truck size={20} />
+                <Route size={20} />
             </div>
             </div>
 
@@ -168,7 +168,7 @@ export const Home = () => {
                 <span className="stat-sub">Unidades dadas de alta</span>
             </div>
             <div className="stat-icon-box">
-                <Users size={20} />
+                <Truck size={20} />
             </div>
             </div>
 

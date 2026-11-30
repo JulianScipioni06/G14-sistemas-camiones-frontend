@@ -22,7 +22,10 @@ export const Choferes = () => {
         setLoading(true);
         setError('');
         const res = await getChoferes();
-        setChoferes(res.data || []);
+        const ordenados = [...(res.data || [])].sort(
+          (a, b) => a.id_chofer - b.id_chofer
+        );
+        setChoferes(ordenados);
       } catch (err) {
         const axiosError = err as AxiosError<ApiResponse<null>>;
         if (axiosError.response?.data?.msg) {
@@ -49,16 +52,20 @@ export const Choferes = () => {
   };
 
   const term = search.trim().toLowerCase();
+  const esIdNumerico = /^\d{1,4}$/.test(term);
+
   const choferesFiltrados = choferes.filter((item) => {
     if (!term) {
       return true;
     }
+    if (esIdNumerico) {
+      return String(item.id_chofer) === term;
+    }
     return (
-      String(item.id_chofer).includes(term) ||
-      item.nombre_completo.toLowerCase().includes(term) ||
-      item.dni.toLowerCase().includes(term) ||
-      item.telefono.toLowerCase().includes(term) ||
-      item.email.toLowerCase().includes(term)
+      (item.nombre_completo ?? '').toLowerCase().includes(term) ||
+      (item.dni ?? '').toLowerCase().includes(term) ||
+      (item.telefono ?? '').toLowerCase().includes(term) ||
+      (item.email ?? '').toLowerCase().includes(term)
     );
   });
 

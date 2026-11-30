@@ -22,7 +22,10 @@ export const Clientes = () => {
         setLoading(true);
         setError('');
         const res = await getClientes();
-        setClientes(res.data || []);
+        const ordenados = [...(res.data || [])].sort(
+          (a, b) => a.id_cliente - b.id_cliente
+        );
+        setClientes(ordenados);
       } catch (err) {
         const axiosError = err as AxiosError<ApiResponse<null>>;
         if (axiosError.response?.data?.msg) {
@@ -49,17 +52,21 @@ export const Clientes = () => {
   };
 
   const term = search.trim().toLowerCase();
+  const esIdNumerico = /^\d{1,4}$/.test(term);
+
   const clientesFiltrados = clientes.filter((item) => {
     if (!term) {
       return true;
     }
+    if (esIdNumerico) {
+      return String(item.id_cliente) === term;
+    }
     return (
-      String(item.id_cliente).includes(term) ||
-      item.razon_social.toLowerCase().includes(term) ||
-      item.cuit.toLowerCase().includes(term) ||
-      item.telefono.toLowerCase().includes(term) ||
-      (item.email && item.email.toLowerCase().includes(term)) ||
-      (item.direccion && item.direccion.toLowerCase().includes(term))
+      (item.razon_social ?? '').toLowerCase().includes(term) ||
+      (item.cuit ?? '').toLowerCase().includes(term) ||
+      (item.telefono ?? '').toLowerCase().includes(term) ||
+      (item.email ?? '').toLowerCase().includes(term) ||
+      (item.direccion ?? '').toLowerCase().includes(term)
     );
   });
 
