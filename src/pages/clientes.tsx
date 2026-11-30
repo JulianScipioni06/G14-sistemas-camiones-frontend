@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { AxiosError } from 'axios';
 import { Building2, Search, X } from 'lucide-react';
 import { getClientes } from '../services/cliente.service';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import type { ApiResponse, Cliente } from '../types/models';
 import '../styles/ui.css';
 import '../styles/clientes.css';
@@ -62,6 +63,42 @@ export const Clientes = () => {
     );
   });
 
+  const prepararDatosReporte = () => {
+    const fechaHoy = new Date().toISOString().slice(0, 10);
+
+    return {
+      titulo: 'Reporte de Clientes',
+      nombreArchivo: `clientes_${fechaHoy}`,
+      columnas: ['ID', 'Razón Social', 'CUIT', 'Teléfono', 'Email', 'Dirección'],
+      filas: clientesFiltrados.map((cl) => [
+        cl.id_cliente,
+        cl.razon_social,
+        cl.cuit,
+        cl.telefono,
+        cl.email || '-',
+        cl.direccion || '-',
+      ]),
+    };
+  };
+
+  const handleExportarExcel = () => {
+    try {
+      const datos = prepararDatosReporte();
+      exportarExcel(datos);
+    } catch (err) {
+      console.error('Error al exportar Excel:', err);
+    }
+  };
+
+  const handleExportarPDF = () => {
+    try {
+      const datos = prepararDatosReporte();
+      exportarPDF(datos);
+    } catch (err) {
+      console.error('Error al exportar PDF:', err);
+    }
+  };
+
   const totalItems = clientesFiltrados.length;
   let totalPages = Math.ceil(totalItems / pageSize);
   if (totalPages < 1) {
@@ -93,9 +130,17 @@ export const Clientes = () => {
           <p>Consultá las empresas y clientes registrados, su CUIT y datos de contacto.</p>
         </div>
 
-        <Link to="/clientes/nuevo" className="btn-outline">
-          Nuevo cliente
-        </Link>
+        <div className="page-header-actions">
+          <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+            Exportar Excel
+          </button>
+          <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+            Exportar PDF
+          </button>
+          <Link to="/clientes/nuevo" className="btn-primary">
+            Nuevo cliente
+          </Link>
+        </div>
       </div>
 
       {error && (

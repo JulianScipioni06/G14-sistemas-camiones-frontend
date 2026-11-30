@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { AxiosError } from 'axios';
 import { IdCard, Search, X } from 'lucide-react';
 import { getChoferes } from '../services/chofer.service';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import type { ApiResponse, Chofer } from '../types/models';
 import '../styles/ui.css';
 import '../styles/choferes.css';
@@ -61,6 +62,45 @@ export const Choferes = () => {
     );
   });
 
+  const prepararDatosReporte = () => {
+    const fechaHoy = new Date().toISOString().slice(0, 10);
+
+    return {
+      titulo: 'Reporte de Choferes',
+      nombreArchivo: `choferes_${fechaHoy}`,
+      columnas: ['ID', 'Nombre completo', 'DNI', 'Teléfono', 'Domicilio', 'Email', 'Venc. Carnet'],
+      filas: choferesFiltrados.map((c) => [
+        c.id_chofer,
+        c.nombre_completo,
+        c.dni,
+        c.telefono,
+        c.domicilio || '-',
+        c.email,
+        c.vencimiento_carnet
+          ? c.vencimiento_carnet.slice(0, 10).split('-').reverse().join('/')
+          : '-',
+      ]),
+    };
+  };
+
+  const handleExportarExcel = () => {
+    try {
+      const datos = prepararDatosReporte();
+      exportarExcel(datos);
+    } catch (err) {
+      console.error('Error al exportar Excel:', err);
+    }
+  };
+
+  const handleExportarPDF = () => {
+    try {
+      const datos = prepararDatosReporte();
+      exportarPDF(datos);
+    } catch (err) {
+      console.error('Error al exportar PDF:', err);
+    }
+  };
+
   const totalItems = choferesFiltrados.length;
   let totalPages = Math.ceil(totalItems / pageSize);
   if (totalPages < 1) {
@@ -107,9 +147,17 @@ export const Choferes = () => {
           <p>Consultá los conductores registrados, sus datos de contacto y vencimientos de carnet.</p>
         </div>
 
-        <Link to="/choferes/nuevo" className="btn-outline">
-          Nuevo chofer
-        </Link>
+        <div className="page-header-actions">
+          <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+            Exportar Excel
+          </button>
+          <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+            Exportar PDF
+          </button>
+          <Link to="/choferes/nuevo" className="btn-primary">
+            Nuevo chofer
+          </Link>
+        </div>
       </div>
 
       {error && (
