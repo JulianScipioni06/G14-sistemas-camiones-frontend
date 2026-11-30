@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Wrench, Search, X } from 'lucide-react';
 import { getReparaciones, ESTADOS_REPARACION } from '../services/reparacion.service';
-import type { Reparacion, Camion, Acoplado} from '../types/models';
+import type { Reparacion, Camion, Acoplado } from '../types/models';
 import { getCamiones } from '../services/camion.service';
 import { getAcoplados } from '../services/acoplado.service';
 import { obtenerMensajeError } from '../utils/errores';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import '../styles/ui.css';
 import '../styles/reparaciones.css';
 
@@ -98,21 +99,70 @@ export const Reparaciones = () => {
     }, [currentPage, pageSize, debouncedSearch, estadoFiltro, filtrosTexto, camionFiltro, acopladoFiltro]);
 
     useEffect(() => {
-    const cargarOpciones = async () => {
+        const cargarOpciones = async () => {
+            try {
+                const [resCamiones, resAcoplados] = await Promise.all([
+                    getCamiones({ limit: 100, sortBy: 'patente', order: 'ASC' }),
+                    getAcoplados({ limit: 100, sortBy: 'patente', order: 'ASC' }),
+                ]);
+                setCamiones(resCamiones.data || []);
+                setAcoplados(resAcoplados.data || []);
+            } catch (err) {
+                setError(obtenerMensajeError(err, 'No se pudieron cargar los filtros de unidades.'));
+            }
+        };
+
+        void cargarOpciones();
+    }, []);
+
+    const prepararDatosReporte = async () => {
+        const res = await getReparaciones({
+            page: 1,
+            limit: 1000,
+            search: debouncedSearch || undefined,
+            estado: estadoFiltro || undefined,
+            id_reparacion: filtrosTexto.id ? Number(filtrosTexto.id) : undefined,
+            patente: filtrosTexto.patente || undefined,
+            id_camion: camionFiltro ? Number(camionFiltro) : undefined,
+            id_acoplado: acopladoFiltro ? Number(acopladoFiltro) : undefined,
+            sortBy: 'id_reparacion',
+            order: 'DESC',
+        });
+        const fechaHoy = new Date().toISOString().slice(0, 10);
+
+        return {
+            titulo: 'Reporte de Reparaciones',
+            nombreArchivo: `reparaciones_${fechaHoy}`,
+            columnas: ['ID', 'Unidad', 'Descripción', 'Fecha Ingreso', 'Fecha Reparado', 'Costo', 'Estado'],
+            filas: (res.data || []).map((r) => [
+                r.id_reparacion,
+                getUnidad(r),
+                r.descripcion || '-',
+                r.fecha_ingreso ? r.fecha_ingreso.slice(0, 10).split('-').reverse().join('/') : '-',
+                r.fecha_reparado ? r.fecha_reparado.slice(0, 10).split('-').reverse().join('/') : '-',
+                formatCosto(r.costo),
+                r.estado,
+            ]),
+        };
+    };
+
+    const handleExportarExcel = async () => {
         try {
-            const [resCamiones, resAcoplados] = await Promise.all([
-                getCamiones({ limit: 100, sortBy: 'patente', order: 'ASC' }),
-                getAcoplados({ limit: 100, sortBy: 'patente', order: 'ASC' }),
-            ]);
-            setCamiones(resCamiones.data || []);
-            setAcoplados(resAcoplados.data || []);
+            const datos = await prepararDatosReporte();
+            exportarExcel(datos);
         } catch (err) {
-            setError(obtenerMensajeError(err, 'No se pudieron cargar los filtros de unidades.'));
+            setError(obtenerMensajeError(err, 'Error al exportar Excel de reparaciones'));
         }
     };
 
-    void cargarOpciones();
-    }, []);
+    const handleExportarPDF = async () => {
+        try {
+            const datos = await prepararDatosReporte();
+            exportarPDF(datos);
+        } catch (err) {
+            setError(obtenerMensajeError(err, 'Error al exportar PDF de reparaciones'));
+        }
+    };
 
     const getEstadoBadgeClass = (estado: string) => {
         const normalizado = estado.toLowerCase();
@@ -157,7 +207,7 @@ export const Reparaciones = () => {
         setCamionFiltro('');
         setAcopladoFiltro('');
         setCurrentPage(1);
-    }
+    };
 
     return (
         <div className="page-container">
@@ -168,9 +218,17 @@ export const Reparaciones = () => {
                     <p>Consultá el historial de mantenimiento de camiones y acoplados.</p>
                 </div>
 
-                <Link to="/reparaciones/nuevo" className="btn-outline">
-                    Nueva reparación
-                </Link>
+                <div className="page-header-actions">
+                    <button type="button" className="btn-outline" onClick={handleExportarExcel}>
+                        Exportar Excel
+                    </button>
+                    <button type="button" className="btn-outline" onClick={handleExportarPDF}>
+                        Exportar PDF
+                    </button>
+                    <Link to="/reparaciones/nuevo" className="btn-primary">
+                        Nueva reparación
+                    </Link>
+                </div>
             </div>
 
             {error && (
@@ -318,13 +376,13 @@ export const Reparaciones = () => {
                                 </option>
                             ))}
                         </select>
-                </div>
+                    </div>
 
-                {hayFiltros && (
-                    <button type="button" className="btn-outline" onClick={limpiarFiltros}>
-                        Limpiar filtros
-                    </button>
-                )}
+                    {hayFiltros && (
+                        <button type="button" className="btn-outline" onClick={limpiarFiltros}>
+                            Limpiar filtros
+                        </button>
+                    )}
                 </div>
 
                 <div className="table-scroll">
