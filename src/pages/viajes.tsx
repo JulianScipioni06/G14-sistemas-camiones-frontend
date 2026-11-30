@@ -8,6 +8,7 @@ import {
     getChoferesOptions,
     getClientesOptions,
 } from '../services/viaje.service';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import type {
     ApiResponse,
     Viaje,
@@ -158,6 +159,34 @@ export const Viajes = () => {
         toRecord = Math.min(endIndex, totalItems);
     }
 
+    const prepararDatosReporte = () => {
+        const fechaHoy = new Date().toISOString().slice(0, 10);
+        return {
+            titulo: 'Reporte de Viajes',
+            nombreArchivo: `viajes_${fechaHoy}`,
+            columnas: ['ID', 'Remito', 'Fecha carga', 'Destino', 'Cliente', 'Camión', 'Chofer', 'Kgs', 'Estado'],
+            filas: viajesFiltrados.map((item) => [
+                item.id_viaje,
+                item.remito || `Viaje #${item.id_viaje}`,
+                formatFecha(item.fecha_carga),
+                item.destino,
+                getClienteNombre(item.id_cliente),
+                getCamionPatente(item.id_camion),
+                getChoferNombre(item.id_chofer),
+                `${item.kgs} kg`,
+                item.estado,
+            ]),
+        };
+    };
+
+    const handleExportarExcel = () => {
+        exportarExcel(prepararDatosReporte());
+    };
+
+    const handleExportarPDF = () => {
+        exportarPDF(prepararDatosReporte());
+    };
+
     return (
         <div className="page-container">
         <div className="page-header">
@@ -167,9 +196,27 @@ export const Viajes = () => {
             <p>Consultá y gestioná los traslados, cargas y unidades asignadas.</p>
             </div>
 
-            <Link to="/viajes/nuevo" className="btn-outline">
-            Nuevo viaje
-            </Link>
+            <div className="page-header-actions">
+                <button
+                    type="button"
+                    className="btn-outline"
+                    disabled={loading || totalItems === 0}
+                    onClick={handleExportarExcel}
+                >
+                    Exportar Excel
+                </button>
+                <button
+                    type="button"
+                    className="btn-outline"
+                    disabled={loading || totalItems === 0}
+                    onClick={handleExportarPDF}
+                >
+                    Exportar PDF
+                </button>
+                <Link to="/viajes/nuevo" className="btn-outline">
+                    Nuevo viaje
+                </Link>
+            </div>
         </div>
 
         {error && (

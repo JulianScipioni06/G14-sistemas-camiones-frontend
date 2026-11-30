@@ -4,6 +4,7 @@ import type { AxiosError } from 'axios';
 import { AlertTriangle, Search, X } from 'lucide-react';
 import { getIncidencias } from '../services/incidencia.service';
 import { getViajes } from '../services/viaje.service';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import type { ApiResponse, Incidencia, Viaje } from '../types/models';
 import '../styles/ui.css';
 import '../styles/incidencias.css';
@@ -118,6 +119,29 @@ export const Incidencias = () => {
         toRecord = Math.min(endIndex, totalItems);
     }
 
+    const prepararDatosReporte = () => {
+        const fechaHoy = new Date().toISOString().slice(0, 10);
+        return {
+            titulo: 'Reporte de Incidencias',
+            nombreArchivo: `incidencias_${fechaHoy}`,
+            columnas: ['ID', 'Descripción', 'Viaje asociado', 'Fecha y hora'],
+            filas: incidenciasFiltradas.map((item) => [
+                item.id_incidencia,
+                item.descripcion,
+                getViajeLabel(item.id_viaje),
+                formatFechaHora(item.fecha_hora),
+            ]),
+        };
+    };
+
+    const handleExportarExcel = () => {
+        exportarExcel(prepararDatosReporte());
+    };
+
+    const handleExportarPDF = () => {
+        exportarPDF(prepararDatosReporte());
+    };
+
     return (
         <div className="page-container">
         <div className="page-header">
@@ -127,9 +151,27 @@ export const Incidencias = () => {
             <p>Consultá y registrá novedades o inconvenientes ocurridos durante los viajes.</p>
             </div>
 
-            <Link to="/incidencias/nuevo" className="btn-outline">
-            Nueva incidencia
-            </Link>
+            <div className="page-header-actions">
+                <button
+                    type="button"
+                    className="btn-outline"
+                    disabled={loading || totalItems === 0}
+                    onClick={handleExportarExcel}
+                >
+                    Exportar Excel
+                </button>
+                <button
+                    type="button"
+                    className="btn-outline"
+                    disabled={loading || totalItems === 0}
+                    onClick={handleExportarPDF}
+                >
+                    Exportar PDF
+                </button>
+                <Link to="/incidencias/nuevo" className="btn-outline">
+                    Nueva incidencia
+                </Link>
+            </div>
         </div>
 
         {error && (
