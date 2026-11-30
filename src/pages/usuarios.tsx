@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { AxiosError } from 'axios';
 import { Users, Search, X } from 'lucide-react';
 import { getUsuarios } from '../services/usuario.service';
+import { exportarExcel, exportarPDF } from '../utils/exportarReportes';
 import type { ApiResponse, Usuario } from '../types/models';
 import '../styles/ui.css';
 import '../styles/usuarios.css';
@@ -91,6 +92,28 @@ export const Usuarios = () => {
         return 'badge';
     };
 
+    const prepararDatosReporte = () => {
+        const fechaHoy = new Date().toISOString().slice(0, 10);
+        return {
+            titulo: 'Reporte de Usuarios',
+            nombreArchivo: `usuarios_${fechaHoy}`,
+            columnas: ['ID', 'Usuario', 'Rol'],
+            filas: usuariosFiltrados.map((item) => [
+                item.id_usuario,
+                item.usuario,
+                item.rol,
+            ]),
+        };
+    };
+
+    const handleExportarExcel = () => {
+        exportarExcel(prepararDatosReporte());
+    };
+
+    const handleExportarPDF = () => {
+        exportarPDF(prepararDatosReporte());
+    };
+
     return (
         <div className="page-container">
         <div className="page-header">
@@ -100,9 +123,27 @@ export const Usuarios = () => {
             <p>Consultá las cuentas de acceso y roles registrados en el sistema.</p>
             </div>
 
-            <Link to="/usuarios/nuevo" className="btn-outline">
-            Nuevo usuario
-            </Link>
+            <div className="page-header-actions">
+                <button
+                    type="button"
+                    className="btn-outline"
+                    disabled={loading || totalItems === 0}
+                    onClick={handleExportarExcel}
+                >
+                    Exportar Excel
+                </button>
+                <button
+                    type="button"
+                    className="btn-outline"
+                    disabled={loading || totalItems === 0}
+                    onClick={handleExportarPDF}
+                >
+                    Exportar PDF
+                </button>
+                <Link to="/usuarios/nuevo" className="btn-outline">
+                    Nuevo usuario
+                </Link>
+            </div>
         </div>
 
         {error && (
